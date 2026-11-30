@@ -5,14 +5,18 @@
  * - Navegação por pranchas (pilha; Voltar e Início na barra de baixo)
  * - Barra de frase (tokens clicáveis, apagar última palavra, limpar, falar)
  * - Cores por classe gramatical via atributo data-pos (CSS)
- * - Busca com caminho guiado: destaca, prancha a prancha, onde tocar
- * - Ajustes (voz, colunas, pele/cabelo dos pictogramas, proteção, tela)
- * - Persistência da frase e dos ajustes em localStorage
+ * - Busca com caminho guiado: destaca, prancha a prancha, onde tocar (com espera e níveis de dica)
+ * - Ajustes (gênero, voz, colunas, pele/cabelo, dicas, toque, proteção, tela, registro)
+ * - Modos da fono: modelagem (toque não entra na frase) e ocultar/mostrar palavras
+ * - Registro de uso local (opcional) para acompanhar a evolução
+ * - Persistência da frase, dos ajustes e do registro em localStorage
  */
 import { BOARDS, CORE } from './boards';
 import * as Speech from './speech';
 import { addToken, parseStoredSentence, removeToken, sentenceText } from './sentence';
 import { parseSettings, pictogramUrl, type Settings } from './settings';
+import { cellKey, resolveCell } from './cells';
+import { appendEvent, parseUsage, type UsageEvent } from './usage';
 import type { SearchResult } from './search';
 import type { Cell, Token } from './types';
 import { createScreenControls } from './ui/screen';
@@ -21,6 +25,7 @@ import { setupSettingsPanel } from './ui/settings-panel';
 
 const LS_SENTENCE = 'fala-sim:sentence';
 const LS_SETTINGS = 'fala-sim:settings';
+const LS_USAGE = 'fala-sim:usage';
 /** Tempo segurando o botão Ajustes quando eles estão protegidos. */
 const LOCK_HOLD_MS = 2000;
 
@@ -45,6 +50,13 @@ export function startApp(): void {
   let settings: Settings = parseSettings(readStorage(LS_SETTINGS));
   /** Caminho guiado ativo (vindo da busca). */
   let guide: SearchResult | null = null;
+  let guideTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Modo da fono: normal, modelagem (toque não entra na frase) ou ocultar palavras. */
+  let mode: 'normal' | 'modelagem' | 'ocultar' = 'normal';
+  let usage: UsageEvent[] = parseUsage(readStorage(LS_USAGE));
+  let hidden = new Set(settings.hidden);
+  /** Último toque aceito, para ignorar toques repetidos (ajuste "Toque"). */
+  let lastTap = { key: '', at: 0 };
 
   // ── Elementos ──
   const boardArea = $('board-area');
@@ -61,6 +73,9 @@ export function startApp(): void {
   const btnClear = $<HTMLButtonElement>('btn-clear');
   const btnSpeak = $<HTMLButtonElement>('btn-speak');
   const btnGuideCancel = $<HTMLButtonElement>('btn-guide-cancel');
+  const modeBanner = $('mode-banner');
+  const modeText = $('mode-text');
+  const btnModeExit = $<HTMLButtonElement>('btn-mode-exit');
 
   const picUrl = (id: number): string => pictogramUrl(id, settings);
 
@@ -93,6 +108,13 @@ export function startApp(): void {
 
   function say(text: string, onend?: () => void): void {
     Speech.speak(text, { rate: settings.rate, pitch: settings.pitch, onend, onerror: speechFailed });
+  }
+
+  // ── Registro de uso (só se ligado nos ajustes) ──
+  function logEvent(event: Omit<UsageEvent, 't'>): void {
+    if (!settings.logUsage) return;
+    usage = appendEvent(usage, { t: Date.now(), ...event });
+    writeStorage(LS_USAGE, JSON.stringify(usage));
   }
 
   // ── Frase ──
@@ -138,20 +160,51 @@ export function startApp(): void {
   }
 
   function onWordTap(cell: Cell, boardId: string | null): void {
+    if (mode === 'modelagem') {
+      // a fono mostra e fala; nada entra na frase da pessoa
+      say(cell.text || cell.label);
+      flash(boardId === null ? 'core-' + cell.id : 'cell-' + cell.id);
+      logEvent({ kind: 'modelo', text: cell.text || cell.label, pos: cell.pos });
+      return;
+    }
+
     sentence = addToken(sentence, cell);
     saveSentence();
     renderSentence(true);
     // padrão "fala ao tocar", comum em CAA
     if (settings.speakOnTap) say(cell.text || cell.label);
 
-    if (guide && guide.cell.id === cell.id && guide.boardId === boardId) {
+    const guided = !!guide && guide.cell.id === cell.id && guide.boardId === boardId;
+    logEvent({ kind: 'palavra', text: cell.text || cell.label, pos: cell.pos, guided });
+    if (guided) {
       guide = null;
       applyGuide();
     }
   }
 
+  function flash(domId: string): void {
+    const el = document.getElementById(domId);
+    if (!el) return;
+    el.classList.remove('modeled');
+    void el.offsetWidth; // reinicia a animação
+    el.classList.add('modeled');
+    setTimeout(() => el.classList.remove('modeled'), 1200);
+  }
+
   // ── Células (usado pela prancha e pela faixa núcleo) ──
-  function makeCell(cell: Cell, domId: string, onTap: () => void): HTMLButtonElement {
+  function makeCell(rawCell: Cell, boardId: string | null, domId: string, onTap: (cell: Cell) => void): HTMLElement {
+    const cell = resolveCell(rawCell, settings.gender);
+    const key = cellKey(boardId, cell.id);
+    const isHidden = hidden.has(key);
+
+    // Oculta: ocupa o mesmo espaço, vazio, para nada mudar de lugar.
+    if (isHidden && mode !== 'ocultar') {
+      const slot = document.createElement('div');
+      slot.className = 'card-slot';
+      slot.setAttribute('aria-hidden', 'true');
+      return slot;
+    }
+
     const card = document.createElement('button');
     card.className = 'card' + (cell.board ? ' category' : '');
     if (cell.pos) card.dataset.pos = cell.pos;
@@ -183,13 +236,35 @@ export function startApp(): void {
     label.textContent = cell.label;
     card.appendChild(label);
 
-    card.addEventListener('click', onTap);
+    if (mode === 'ocultar') {
+      card.classList.toggle('is-hidden', isHidden);
+      card.setAttribute('aria-pressed', String(isHidden));
+      card.setAttribute('aria-label', `${cell.label}: ${isHidden ? 'oculta, toque para mostrar' : 'visível, toque para ocultar'}`);
+      card.addEventListener('click', () => toggleHidden(key));
+      return card;
+    }
+
+    card.addEventListener('click', () => {
+      // ignora toque repetido na mesma célula (tremor / toque duplo)
+      const now = performance.now();
+      if (settings.tapDebounceMs && lastTap.key === key && now - lastTap.at < settings.tapDebounceMs) return;
+      lastTap = { key, at: now };
+      onTap(cell);
+    });
     return card;
+  }
+
+  function toggleHidden(key: string): void {
+    if (hidden.has(key)) hidden.delete(key);
+    else hidden.add(key);
+    updateSettings({ hidden: [...hidden] });
+    renderCore();
+    renderBoard(currentBoardId);
   }
 
   function renderCore(): void {
     coreStrip.replaceChildren(
-      ...CORE.map(cell => makeCell(cell, 'core-' + cell.id, () => onWordTap(cell, null))),
+      ...CORE.map(cell => makeCell(cell, null, 'core-' + cell.id, c => onWordTap(c, null))),
     );
   }
 
@@ -202,12 +277,12 @@ export function startApp(): void {
     const grid = document.createElement('div');
     grid.className = 'board-grid';
     for (const cell of board.cells) {
-      grid.appendChild(makeCell(cell, 'cell-' + cell.id, () => {
-        if (cell.board) {
+      grid.appendChild(makeCell(cell, boardId, 'cell-' + cell.id, c => {
+        if (c.board) {
           navStack.push(currentBoardId);
-          renderBoard(cell.board);
+          renderBoard(c.board);
         } else {
-          onWordTap(cell, boardId);
+          onWordTap(c, boardId);
         }
       }));
     }
@@ -241,35 +316,70 @@ export function startApp(): void {
   // ── Caminho guiado ──
   // Em vez de pular para a palavra, destaca onde tocar em cada prancha.
   function applyGuide(): void {
+    clearTimeout(guideTimer);
     document.querySelectorAll('.guide-next').forEach(el => el.classList.remove('guide-next'));
     if (!guide) { guideBanner.hidden = true; return; }
 
+    const g = guide;
+    const label = resolveCell(g.cell, settings.gender).label;
     let target: HTMLElement | null = null;
-    if (guide.boardId === null) {
-      target = document.getElementById('core-' + guide.cell.id);
-    } else if (currentBoardId === guide.boardId) {
-      target = document.getElementById('cell-' + guide.cell.id);
+    if (g.boardId === null) {
+      target = document.getElementById('core-' + g.cell.id);
+    } else if (currentBoardId === g.boardId) {
+      target = document.getElementById('cell-' + g.cell.id);
     } else {
-      const step = guide.path.find(s => s.boardId === currentBoardId);
+      const step = g.path.find(s => s.boardId === currentBoardId);
       // fora do caminho: o próximo passo é voltar ao início
       target = step ? document.getElementById('cell-' + step.cellId) : btnHome;
     }
 
     guideBanner.hidden = false;
-    guideText.textContent = `Procurando "${guide.cell.label}": toque no destaque.`;
-    if (target) {
-      target.classList.add('guide-next');
-      target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const where = g.boardId === null ? 'na faixa de cima' : `em ${g.trail.join(' › ')}`;
+    if (settings.hintLevel === 'texto') {
+      // menor nível de ajuda: só diz onde fica
+      guideText.textContent = `Procurando "${label}": fica ${where}.`;
+      return;
     }
+    guideText.textContent = `Procurando "${label}".`;
+    if (!target) return;
+
+    // Espera antes da dica: dá tempo para a pessoa procurar sozinha.
+    const el = target;
+    guideTimer = setTimeout(() => {
+      el.classList.add('guide-next');
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (settings.hintLevel === 'destaque-fala') {
+        const name = el === btnHome ? 'início' : el.querySelector('.card-label')?.textContent;
+        if (name) say(name);
+      }
+    }, settings.hintDelay * 1000);
   }
 
   btnGuideCancel.addEventListener('click', () => { guide = null; applyGuide(); });
+
+  // ── Modos da fono ──
+  const MODE_TEXT = {
+    modelagem: 'Modo modelagem: toque nas palavras enquanto fala. Elas não entram na frase da pessoa.',
+    ocultar: 'Ocultar palavras: toque numa palavra para ocultar ou mostrar. O espaço fica vazio, nada muda de lugar.',
+  } as const;
+
+  function setMode(next: typeof mode): void {
+    mode = next;
+    document.body.dataset.mode = next;
+    modeBanner.hidden = next === 'normal';
+    if (next !== 'normal') modeText.textContent = MODE_TEXT[next];
+    renderCore();
+    renderBoard(currentBoardId);
+  }
+  btnModeExit.addEventListener('click', () => setMode('normal'));
 
   // ── Busca ──
   const search = setupSearchPanel({
     boards: BOARDS,
     core: CORE,
     picUrl,
+    resolve: cell => resolveCell(cell, settings.gender),
+    isVisible: r => !hidden.has(cellKey(r.boardId, r.cell.id)),
     onPick(result) {
       guide = result;
       // começa do início para a pessoa aprender o caminho inteiro
@@ -293,24 +403,33 @@ export function startApp(): void {
         if (settings.keepAwake && !ok) toast('Não foi possível manter a tela ligada neste navegador.');
       });
     }
-    // pele/cabelo mudam a URL das imagens: redesenha
-    if (previous && (previous.skin !== settings.skin || previous.hair !== settings.hair)) {
+    // pele/cabelo mudam as imagens e gênero muda os rótulos: redesenha
+    if (previous && (previous.skin !== settings.skin || previous.hair !== settings.hair || previous.gender !== settings.gender)) {
       renderCore();
       renderBoard(currentBoardId);
       renderSentence();
     }
   }
 
+  function updateSettings(patch: Partial<Settings>): void {
+    const previous = settings;
+    settings = { ...settings, ...patch };
+    hidden = new Set(settings.hidden);
+    writeStorage(LS_SETTINGS, JSON.stringify(settings));
+    applySettings(previous);
+  }
+
   const settingsPanel = setupSettingsPanel({
     get: () => settings,
-    update(patch) {
-      const previous = settings;
-      settings = { ...settings, ...patch };
-      writeStorage(LS_SETTINGS, JSON.stringify(settings));
-      applySettings(previous);
-    },
+    update: updateSettings,
     screen,
     testVoice: () => say('Olá! Esta é a voz do Fala Sim.'),
+    startMode: m => setMode(m),
+    getUsage: () => usage,
+    clearUsage() {
+      usage = [];
+      writeStorage(LS_USAGE, '[]');
+    },
   });
 
   // Proteção: com os ajustes protegidos, é preciso segurar o botão por 2 segundos.
@@ -346,6 +465,7 @@ export function startApp(): void {
     if (!fullText) { toast('Monte uma frase primeiro'); return; }
     btnSpeak.classList.add('speaking');
     say(fullText, () => btnSpeak.classList.remove('speaking'));
+    logEvent({ kind: 'frase', text: fullText, symbols: sentence.length });
   });
 
   // ── Apagar última palavra ──

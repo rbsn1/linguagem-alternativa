@@ -72,13 +72,16 @@ src/app.ts            # lógica da UI (DOM): núcleo, prancha, navegação, fras
 src/sentence.ts       # regras puras da frase (adicionar, remover, limite, texto, leitura do storage)
 src/search.ts         # regras puras da busca: normalização, caminho de categorias até cada prancha
 src/settings.ts       # ajustes: tipos, padrões, validação do storage, URL do pictograma (pele/cabelo)
+src/cells.ts          # regras puras de célula: gênero (resolveCell) e chave para ocultar (cellKey)
+src/usage.ts          # registro de uso: eventos, relatório para a fono, CSV
 src/ui/               # painéis: search-panel.ts, settings-panel.ts, screen.ts (tela cheia, Wake Lock), dialog.ts
 src/speech.ts         # TTS: speak(), stop(), available
 src/boards.ts         # dados: CORE (faixa núcleo) e BOARDS (pranchas e células)
 src/types.ts          # tipos Cell, Board, Boards, Token
 src/style.css         # todo o estilo; variáveis de tema em :root
 public/favicon.svg    # fonte dos ícones do PWA
-tests/                # Vitest: sentence, search, settings, boards (integridade das pranchas e do núcleo)
+tests/                # Vitest: sentence, search, settings, cells, usage, boards (integridade das pranchas e do núcleo)
+.claude/skills/fono-caa/  # skill de revisão clínica (CAA): use ao mexer em vocabulário ou funções terapêuticas
 scripts/              # utilitários de manutenção (check-pictograms.ts)
 vite.config.ts        # Vite + PWA (manifest, cache do ARASAAC)
 pwa-assets.config.ts  # geração de ícones
@@ -103,6 +106,8 @@ interface Cell { id: string; label: string; text?: string; pic?: number; emoji?:
 - `board`: se presente, a célula é de **navegação** (categoria), abre essa sub-prancha e não entra na frase.
 - `pos`: classe gramatical (`verbo`, `substantivo`, `pessoa`, `descritivo`, `social`, `negacao`, `pergunta`, `tempo`); define a cor. Obrigatória em palavras, proibida em categorias.
 
+**Layout congelado** (memória motora): não reordene células nem a faixa núcleo. Palavra nova vai para o fim da prancha ou para uma prancha nova; para apresentar vocabulário aos poucos, use "ocultar palavras". Palavras com gênero levam `fem: { label, text }`.
+
 A prancha inicial é sempre `root`. Para adicionar uma categoria nova: crie a prancha em `BOARDS` e uma célula com `board: '<id>'` em `root` (ou em outra prancha).
 
 **Pictogramas ARASAAC:**
@@ -121,6 +126,12 @@ A prancha inicial é sempre `root`. Para adicionar uma categoria nova: crie a pr
 - **Faixa núcleo**: `CORE` fica entre a frase e a prancha, igual em todas as pranchas (IDs no DOM: `core-<id>`). Palavras do núcleo não se repetem na prancha inicial (há teste).
 - **Busca com caminho guiado**: a busca não pula para a palavra. Ela volta ao início e destaca (`.guide-next`) a categoria a tocar em cada prancha até a palavra; fora do caminho, destaca Início. O guia termina quando a palavra é tocada ou em "Parar".
 - **Ajustes** (`fala-sim:settings` no localStorage): falar ao tocar, voz, velocidade, tom, colunas, pele e cabelo, proteção, manter a tela ligada, tela cheia. Aplicados na hora, sem botão salvar.
+- **Gênero**: o ajuste "Fala de si como" troca rótulo e fala pelas variantes `fem` (cansado/cansada). A busca acha as duas formas.
+- **Dicas do caminho guiado**: espera configurável (padrão 5 s) antes do destaque e três níveis: só texto ("fica em Início › Bebida"), destaque, destaque + fala. Evita dependência de dica.
+- **Modo modelagem** (Ajustes → Ferramentas da fono): toques da fono acendem e falam a palavra, sem entrar na frase da pessoa; registrado como `modelo`.
+- **Ocultar palavras** (Ajustes → Ferramentas da fono): a palavra oculta vira um espaço vazio (`.card-slot`) no mesmo lugar e some da busca. Chaves em `settings.hidden`.
+- **Toque repetido**: ajuste para ignorar o segundo toque na mesma célula dentro de 0,3 a 1 s (tremor).
+- **Registro de uso** (`fala-sim:usage`): desligado por padrão; guarda palavras, frases (com nº de símbolos), uso de dica e modelagem; relatório nos Ajustes (palavras diferentes, símbolos por frase, classes, mais usadas), exportação CSV e "Apagar registro". Dados de saúde: nunca enviar para fora do aparelho sem ação explícita.
 - **Proteção**: com "Proteger os ajustes" ligado, o botão Ajustes só abre segurando 2 s (toque rápido mostra aviso). A seção de ajuda ensina Fixar app (Android) e Acesso Guiado (iOS).
 - **Voz no iPhone**: o Safari só fala se a primeira fala for pedida dentro de um toque (`speech.ts` libera no primeiro toque) e fica mudo no modo silencioso, sem erro.
 
@@ -176,7 +187,10 @@ O equivalente no Fala Sim deve ser construído com recursos abertos: vocabulári
 
 Em ordem aproximada de ganho para o usuário por esforço:
 
-- **Ampliar o repertório**: mais palavras núcleo e pranchas de assunto (escola, corpo e saúde, brincar, rotina, trabalho, dinheiro, transporte), para crianças e adultos.
+- **Perfis por paciente**: ajustes, palavras ocultas e registro separados por pessoa (a fono usa um tablet com vários pacientes).
+- **Modo adultos/afasia**: frases e temas adultos (consulta, remédio, dinheiro, trabalho), sem infantilização.
+- **Ampliar o repertório**: pranchas de escola, brincar, rotina, trabalho, dinheiro, transporte; preposições ("de", "com", "para") com classe própria.
+- **Retirada gradual da dica**: reduzir o nível automaticamente conforme a pessoa acerta sem ajuda.
 - Editor de pranchas (adicionar/editar células sem mexer no código), persistido em `localStorage`/IndexedDB.
 - **Apoios visuais**: agenda visual e "primeiro/depois" com os mesmos pictogramas.
 - **Varredura com acionador**: destaque automático das células, seleção por tecla/acionador. Importante para paralisia cerebral e ELA.

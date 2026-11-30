@@ -7,6 +7,11 @@
  * `label` — rótulo exibido no cartão
  * `board` — ID de sub-prancha (células que são categorias/navegação)
  * `pos`   — classe da palavra (cor); obrigatória em palavras, ausente em categorias
+ * `fem`   — rótulo/fala no feminino, usados quando a pessoa fala de si no feminino
+ *
+ * LAYOUT CONGELADO: a pessoa aprende ONDE fica cada palavra (memória motora).
+ * Não reordene células nem a faixa núcleo. Palavra nova vai para o FIM da prancha
+ * ou para uma prancha nova; para introduzir aos poucos, use "ocultar palavras".
  */
 import type { Boards, Cell } from './types';
 
@@ -16,6 +21,7 @@ import type { Boards, Cell } from './types';
  */
 export const CORE: Cell[] = [
   { id: 'eu',    text: 'eu',                  pic: 6632,  label: 'eu',    pos: 'pessoa' },
+  { id: 'voce',  text: 'você',                pic: 2608,  label: 'você',  pos: 'pessoa' },
   { id: 'quero', text: 'eu quero',            pic: 5441,  label: 'quero', pos: 'verbo' },
   { id: 'nao',   text: 'não',                 pic: 5526,  label: 'não',   pos: 'negacao' },
   { id: 'mais',  text: 'mais',                pic: 3220,  label: 'mais',  pos: 'descritivo' },
@@ -30,8 +36,20 @@ export const BOARDS: Boards = {
       { id: 'sim',      text: 'sim',                pic: 5584, label: 'sim', pos: 'social' },
       { id: 'oi',       text: 'olá',                pic: 6522, label: 'oi', pos: 'social' },
       { id: 'tchau',    text: 'tchau',              pic: 6028, label: 'tchau', pos: 'social' },
-      { id: 'obrigado', text: 'obrigado',           pic: 8129, label: 'obrigado', pos: 'social' },
+      { id: 'obrigado', text: 'obrigado',           pic: 8129, label: 'obrigado', pos: 'social', fem: { label: 'obrigada', text: 'obrigada' } },
       { id: 'banheiro', text: 'quero ir ao banheiro',pic: 2430, label: 'banheiro', pos: 'substantivo' },
+      // núcleo ampliado: verbos, comentários e perguntas (não só pedidos)
+      { id: 'ir',       text: 'ir',                 pic: 8142,  label: 'ir',       pos: 'verbo' },
+      { id: 'fazer',    text: 'fazer',              pic: 32751, label: 'fazer',    pos: 'verbo' },
+      { id: 'pegar',    text: 'pegar',              pic: 32773, label: 'pegar',    pos: 'verbo' },
+      { id: 'olha',     text: 'olha!',              pic: 6564,  label: 'olha!',    pos: 'social' },
+      { id: 'isso',     text: 'isso',               pic: 7091,  label: 'isso',     pos: 'pessoa' },
+      { id: 'de-novo',  text: 'de novo',            pic: 37163, label: 'de novo',  pos: 'tempo' },
+      { id: 'acabou',   text: 'acabou',             pic: 28429, label: 'acabou',   pos: 'tempo' },
+      { id: 'legal',    text: 'legal!',             pic: 38564, label: 'legal!',   pos: 'descritivo' },
+      { id: 'o-que',    text: 'o quê?',             pic: 22620, label: 'o quê?',   pos: 'pergunta' },
+      { id: 'onde',     text: 'onde?',              pic: 7764,  label: 'onde?',    pos: 'pergunta' },
+      { id: 'quem',     text: 'quem?',              pic: 9853,  label: 'quem?',    pos: 'pergunta' },
       { id: 'cat-frases', pic: 6517,   label: 'frases rápidas', emoji: '💬', board: 'frases' },
       { id: 'cat-comida', pic: 4610,    label: 'comida',        emoji: '🍎', board: 'comida' },
       { id: 'cat-bebida', pic: 4575,    label: 'bebida',        emoji: '🥛', board: 'bebida' },
@@ -42,6 +60,7 @@ export const BOARDS: Boards = {
       { id: 'cat-objetos', pic: 11318,   label: 'objetos',       emoji: '📱', board: 'objetos' },
       { id: 'cat-tempo', pic: 3071,     label: 'tempo',         emoji: '🕒', board: 'tempo' },
       { id: 'cat-conversa', pic: 36544,  label: 'conversa',      emoji: '💬', board: 'conversa' },
+      { id: 'cat-corpo', pic: 6473,      label: 'corpo e saúde', emoji: '🩺', board: 'corpo' },
     ],
   },
 
@@ -56,12 +75,12 @@ export const BOARDS: Boards = {
       { id: 'fr-acabou',    text: 'acabou',                pic: 28429, label: 'acabou',          pos: 'frase' },
       { id: 'fr-fome',      text: 'estou com fome',        pic: 35559, label: 'estou com fome',  pos: 'frase' },
       { id: 'fr-sede',      text: 'estou com sede',        pic: 7273,  label: 'estou com sede',  pos: 'frase' },
-      { id: 'fr-cansado',   text: 'estou cansado',         pic: 35537, label: 'estou cansado',   pos: 'frase' },
+      { id: 'fr-cansado',   text: 'estou cansado',         pic: 35537, label: 'estou cansado',   pos: 'frase', fem: { label: 'estou cansada', text: 'estou cansada' } },
       { id: 'fr-frio',      text: 'estou com frio',        pic: 4652,  label: 'estou com frio',  pos: 'frase' },
       { id: 'fr-nao-sei',   text: 'não sei',               pic: 7180,  label: 'não sei',         pos: 'frase' },
       { id: 'fr-nao-ent',   text: 'não entendi',           pic: 37827, label: 'não entendi',     pos: 'frase' },
       { id: 'fr-repetir',   text: 'pode repetir?',         pic: 11752, label: 'pode repetir?',   pos: 'frase' },
-      { id: 'fr-sozinho',   text: 'quero ficar sozinho',   pic: 7076,  label: 'me deixa sozinho', pos: 'frase' },
+      { id: 'fr-sozinho',   text: 'quero ficar sozinho',   pic: 7076,  label: 'me deixa sozinho', pos: 'frase', fem: { label: 'me deixa sozinha', text: 'quero ficar sozinha' } },
       { id: 'fr-silencio',  text: 'silêncio, por favor',   pic: 5936,  label: 'silêncio',        pos: 'frase' },
     ],
   },
@@ -124,13 +143,15 @@ export const BOARDS: Boards = {
       { id: 'feliz',   text: 'feliz',           pic: 9907, label: 'feliz', pos: 'descritivo' },
       { id: 'triste',  text: 'triste',          pic: 35545, label: 'triste', pos: 'descritivo' },
       { id: 'bravo',   text: 'com raiva',        pic: 35539, label: 'com raiva', pos: 'descritivo' },
-      { id: 'cansado', text: 'cansado',          pic: 35537, label: 'cansado', pos: 'descritivo' },
+      { id: 'cansado', text: 'cansado',          pic: 35537, label: 'cansado', pos: 'descritivo', fem: { label: 'cansada', text: 'cansada' } },
       { id: 'doente',  text: 'me sinto doente',  pic: 3308,  label: 'doente', pos: 'descritivo' },
       { id: 'dor',     text: 'estou com dor',    pic: 2367, label: 'dor', pos: 'substantivo' },
       { id: 'medo',    text: 'com medo',         pic: 10261, label: 'com medo', pos: 'descritivo' },
       { id: 'amor',    text: 'amor',             pic: 8020, label: 'amor', pos: 'substantivo' },
       { id: 'calor',   text: 'estou com calor',  pic: 35561, label: 'com calor', pos: 'descritivo' },
       { id: 'frio',    text: 'estou com frio',   pic: 4652, label: 'com frio', pos: 'descritivo' },
+      { id: 'nervoso', text: 'estou nervoso',    pic: 38930, label: 'nervoso', pos: 'descritivo', fem: { label: 'nervosa', text: 'estou nervosa' } },
+      { id: 'entediado', text: 'estou entediado', pic: 35531, label: 'entediado', pos: 'descritivo', fem: { label: 'entediada', text: 'estou entediada' } },
     ],
   },
 
@@ -217,6 +238,22 @@ export const BOARDS: Boards = {
       { id: 'tenho',     text: 'eu tenho',            pic: 32761, label: 'eu tenho', pos: 'verbo' },
       { id: 'que-horas', text: 'que horas são?',      pic: 29175, label: 'que horas?', pos: 'pergunta' },
       { id: 'adeus',     text: 'até logo!',           pic: 6028, label: 'até logo!', pos: 'social' },
+    ],
+  },
+
+  corpo: {
+    title: 'Corpo e saúde',
+    cells: [
+      { id: 'cabeca',   text: 'cabeça',            pic: 2673,  label: 'cabeça',    pos: 'substantivo' },
+      { id: 'barriga',  text: 'barriga',           pic: 2786,  label: 'barriga',   pos: 'substantivo' },
+      { id: 'dente',    text: 'dente',             pic: 10267, label: 'dente',     pos: 'substantivo' },
+      { id: 'ouvido',   text: 'ouvido',            pic: 39498, label: 'ouvido',    pos: 'substantivo' },
+      { id: 'garganta', text: 'garganta',          pic: 3332,  label: 'garganta',  pos: 'substantivo' },
+      { id: 'dor-c',    text: 'está doendo',       pic: 2367,  label: 'dói',       pos: 'verbo' },
+      { id: 'machucou', text: 'eu me machuquei',   pic: 5484,  label: 'machucou',  pos: 'verbo' },
+      { id: 'enjoado',  text: 'estou enjoado',     pic: 38405, label: 'enjoado',   pos: 'descritivo', fem: { label: 'enjoada', text: 'estou enjoada' } },
+      { id: 'remedio',  text: 'remédio',           pic: 8163,  label: 'remédio',   pos: 'substantivo' },
+      { id: 'medico-c', text: 'quero ir ao médico', pic: 6561, label: 'médico',    pos: 'substantivo' },
     ],
   },
 };

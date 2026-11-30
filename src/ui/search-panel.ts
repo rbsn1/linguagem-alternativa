@@ -10,6 +10,10 @@ export interface SearchPanelOptions {
   boards: Boards;
   core: readonly Cell[];
   picUrl: (id: number) => string;
+  /** Aplica o gênero do usuário ao rótulo. */
+  resolve: (cell: Cell) => Cell;
+  /** Palavras ocultas pela fono não aparecem na busca. */
+  isVisible: (result: SearchResult) => boolean;
   onPick: (result: SearchResult) => void;
 }
 
@@ -21,7 +25,7 @@ export function setupSearchPanel(opts: SearchPanelOptions): { open(): void } {
 
   function render(): void {
     const query = input.value;
-    const results = searchWords(query, opts.boards, opts.core);
+    const results = searchWords(query, opts.boards, opts.core).filter(opts.isVisible);
     list.replaceChildren();
 
     if (query.trim() && results.length === 0) {
@@ -50,7 +54,7 @@ export function setupSearchPanel(opts: SearchPanelOptions): { open(): void } {
       const text = document.createElement('span');
       text.className = 'search-result-text';
       const label = document.createElement('strong');
-      label.textContent = result.cell.label;
+      label.textContent = opts.resolve(result.cell).label;
       const where = document.createElement('span');
       where.textContent = result.boardId === null
         ? 'Palavras principais (faixa de cima)'

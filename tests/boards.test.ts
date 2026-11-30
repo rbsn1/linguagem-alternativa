@@ -26,6 +26,15 @@ describe('integridade das pranchas', () => {
         }
       });
 
+      it('variante feminina só em palavras e sempre diferente da masculina', () => {
+        for (const c of board.cells) {
+          if (!c.fem) continue;
+          expect(c.board, `${boardId}/${c.id}`).toBeUndefined();
+          expect(c.fem.label ?? c.fem.text, `${boardId}/${c.id}`).toBeDefined();
+          expect(c.fem.label === c.label && c.fem.text === c.text, `${boardId}/${c.id}`).toBe(false);
+        }
+      });
+
       it('toda célula tem algo visual (pic ou emoji) e rótulo', () => {
         for (const c of board.cells) {
           expect(c.label.trim(), `${boardId}/${c.id}`).not.toBe('');

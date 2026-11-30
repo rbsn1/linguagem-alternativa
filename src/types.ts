@@ -29,7 +29,12 @@ export interface Cell {
   board?: string;
   /** Classe da palavra (obrigatória em células de palavra, ausente em categorias). */
   pos?: WordClass;
+  /** Variante feminina, para quando a pessoa fala de si no feminino (ajuste "gênero"). */
+  fem?: { label?: string; text?: string };
 }
+
+/** Como a pessoa fala de si: define a concordância (cansado/cansada). */
+export type Gender = 'm' | 'f';
 
 export interface Board {
   title: string;

@@ -68,10 +68,12 @@ export function searchWords(
   const q = normalize(query);
   if (!q) return [];
 
+  // compara com rótulo e fala, no masculino e no feminino (cansado/cansada)
   const matches = (cell: Cell): 0 | 1 | 2 => {
-    const label = normalize(cell.label);
-    if (label.startsWith(q)) return 2;
-    if (label.includes(q) || normalize(cell.text ?? '').includes(q)) return 1;
+    const labels = [cell.label, cell.fem?.label].filter((x): x is string => !!x).map(normalize);
+    const texts = [cell.text, cell.fem?.text].filter((x): x is string => !!x).map(normalize);
+    if (labels.some(l => l.startsWith(q))) return 2;
+    if (labels.some(l => l.includes(q)) || texts.some(t => t.includes(q))) return 1;
     return 0;
   };
 

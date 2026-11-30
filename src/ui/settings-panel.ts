@@ -3,9 +3,12 @@
  * Cada mudança é aplicada e salva na hora (não há botão "salvar").
  */
 import {
-  COLS_OPTIONS, HAIR_OPTIONS, PITCH_RANGE, RATE_RANGE, SKIN_OPTIONS,
-  pictogramUrl, type Cols, type Hair, type Settings, type Skin,
+  COLS_OPTIONS, HAIR_OPTIONS, HINT_DELAY_OPTIONS, HINT_LEVEL_OPTIONS, PITCH_RANGE, RATE_RANGE,
+  SKIN_OPTIONS, TAP_DEBOUNCE_OPTIONS,
+  pictogramUrl, type Cols, type Hair, type HintDelay, type HintLevel, type Settings, type Skin, type TapDebounce,
 } from '../settings';
+import type { Gender, WordClass } from '../types';
+import { buildReport, toCSV, type UsageEvent } from '../usage';
 import * as Speech from '../speech';
 import { wireDialog } from './dialog';
 import type { ScreenControls } from './screen';
@@ -15,7 +18,16 @@ export interface SettingsPanelOptions {
   update: (patch: Partial<Settings>) => void;
   screen: ScreenControls;
   testVoice: () => void;
+  /** Entra num modo da fono (fecha os ajustes). */
+  startMode: (mode: 'modelagem' | 'ocultar') => void;
+  getUsage: () => UsageEvent[];
+  clearUsage: () => void;
 }
+
+const CLASS_LABELS: Record<WordClass, string> = {
+  verbo: 'verbos', substantivo: 'substantivos', pessoa: 'pessoas e pronomes', descritivo: 'descrições',
+  social: 'social', negacao: 'negação', pergunta: 'perguntas', tempo: 'tempo', frase: 'frases prontas',
+};
 
 /** Pictograma de exemplo com pessoas, para pré-visualizar pele e cabelo. */
 const PREVIEW_PIC = 2392;
@@ -48,6 +60,15 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
   const keepAwake = el<HTMLInputElement>('set-keep-awake');
   const keepAwakeNote = el<HTMLParagraphElement>('keep-awake-note');
   const fullscreen = el<HTMLButtonElement>('btn-fullscreen');
+  const gender = el<HTMLSelectElement>('set-gender');
+  const hintLevel = el<HTMLSelectElement>('set-hint-level');
+  const hintDelay = el<HTMLSelectElement>('set-hint-delay');
+  const debounce = el<HTMLSelectElement>('set-debounce');
+  const log = el<HTMLInputElement>('set-log');
+  const usageArea = el<HTMLDivElement>('usage-area');
+  const usageDays = el<HTMLSelectElement>('set-usage-days');
+  const usageReport = el<HTMLDListElement>('usage-report');
+  const usageTop = el<HTMLParagraphElement>('usage-top');
 
   // ── Opções fixas ──
   for (const [input, range] of [[rate, RATE_RANGE], [pitch, PITCH_RANGE]] as const) {
@@ -60,6 +81,10 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
     label: c === 'auto' ? 'Automático' : `${c} colunas`,
   })));
   fillSelect(skin, [{ value: '', label: 'Padrão' }, ...SKIN_OPTIONS]);
+  fillSelect(gender, [{ value: 'm', label: 'Masculino (cansado)' }, { value: 'f', label: 'Feminino (cansada)' }]);
+  fillSelect(hintLevel, HINT_LEVEL_OPTIONS.map(o => ({ ...o })));
+  fillSelect(hintDelay, HINT_DELAY_OPTIONS.map(n => ({ value: String(n), label: n === 0 ? 'Sem espera' : `${n} segundos` })));
+  fillSelect(debounce, TAP_DEBOUNCE_OPTIONS.map(n => ({ value: String(n), label: n === 0 ? 'Desligado' : `${(n / 1000).toString().replace('.', ',')} s` })));
   fillSelect(hair, [{ value: '', label: 'Padrão' }, ...HAIR_OPTIONS]);
 
   function fillVoices(): void {
@@ -82,9 +107,40 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
   }
   fullscreen.hidden = !opts.screen.fullscreenSupported;
 
+  // ── Relatório de uso ──
+  function renderUsage(): void {
+    const r = buildReport(opts.getUsage(), Date.now(), Number(usageDays.value));
+    const rows: [string, string][] = [
+      ['Palavras tocadas', String(r.palavras)],
+      ['Palavras diferentes', String(r.palavrasDiferentes)],
+      ['Frases faladas', String(r.frasesFaladas)],
+      ['Símbolos por frase (média)', r.simbolosPorFrase.toString().replace('.', ',')],
+      ['Palavras achadas com dica', String(r.comDica)],
+      ['Toques de modelagem', String(r.modelos)],
+    ];
+    usageReport.replaceChildren(...rows.flatMap(([k, v]) => {
+      const dt = document.createElement('dt'); dt.textContent = k;
+      const dd = document.createElement('dd'); dd.textContent = v;
+      return [dt, dd];
+    }));
+    const classes = Object.entries(r.porClasse)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => `${CLASS_LABELS[k as WordClass]} ${n}`);
+    usageTop.textContent = r.palavras === 0
+      ? 'Nenhuma palavra registrada neste período.'
+      : `Mais usadas: ${r.maisUsadas.map(w => `${w.text} (${w.count})`).join(', ')}. Por classe: ${classes.join(', ')}.`;
+  }
+
   // ── Estado → controles ──
   function sync(): void {
     const s = opts.get();
+    gender.value = s.gender;
+    hintLevel.value = s.hintLevel;
+    hintDelay.value = String(s.hintDelay);
+    debounce.value = String(s.tapDebounceMs);
+    log.checked = s.logUsage;
+    usageArea.hidden = !s.logUsage && opts.getUsage().length === 0;
+    if (!usageArea.hidden) renderUsage();
     speakOnTap.checked = s.speakOnTap;
     rate.value = String(s.rate);
     pitch.value = String(s.pitch);
@@ -111,6 +167,29 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
   keepAwake.addEventListener('change', () => change({ keepAwake: keepAwake.checked }));
   fullscreen.addEventListener('click', () => opts.screen.toggleFullscreen());
   el<HTMLButtonElement>('btn-test-voice').addEventListener('click', () => opts.testVoice());
+  gender.addEventListener('change', () => change({ gender: gender.value as Gender }));
+  hintLevel.addEventListener('change', () => change({ hintLevel: hintLevel.value as HintLevel }));
+  hintDelay.addEventListener('change', () => change({ hintDelay: Number(hintDelay.value) as HintDelay }));
+  debounce.addEventListener('change', () => change({ tapDebounceMs: Number(debounce.value) as TapDebounce }));
+  log.addEventListener('change', () => change({ logUsage: log.checked }));
+  usageDays.addEventListener('change', renderUsage);
+
+  el<HTMLButtonElement>('btn-mode-model').addEventListener('click', () => { dialog.close(); opts.startMode('modelagem'); });
+  el<HTMLButtonElement>('btn-mode-hide').addEventListener('click', () => { dialog.close(); opts.startMode('ocultar'); });
+
+  el<HTMLButtonElement>('btn-usage-export').addEventListener('click', () => {
+    const blob = new Blob(['\uFEFF' + toCSV(opts.getUsage())], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `fala-sim-registro-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  el<HTMLButtonElement>('btn-usage-clear').addEventListener('click', () => {
+    if (!confirm('Apagar todo o registro de uso deste aparelho? Não dá para desfazer.')) return;
+    opts.clearUsage();
+    sync();
+  });
 
   return {
     open() {

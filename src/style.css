@@ -652,3 +652,62 @@ img {
 
 /* Crédito do ARASAAC (obrigatório pela licença) */
 .credit a { color: var(--strip); font-weight: 700; }
+
+/* ───────────────────────────────────────────
+   Ferramentas da fono
+─────────────────────────────────────────── */
+#mode-banner {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  background: #E7E0F7;
+  border-bottom: 2px solid var(--pergunta-c);
+  font-size: 15px;
+  font-weight: 700;
+}
+#mode-banner[hidden] { display: none; }
+#mode-banner p { flex: 1; }
+
+/* Palavra oculta: o espaço continua lá, vazio (memória motora) */
+.card-slot { min-height: 112px; }
+#core-strip .card-slot { min-height: 74px; }
+
+/* No modo ocultar, a palavra oculta aparece apagada e riscada */
+.card.is-hidden {
+  opacity: .4;
+  border-style: dashed;
+  filter: grayscale(1);
+}
+.card.is-hidden .card-label { text-decoration: line-through; }
+body[data-mode="ocultar"] #board-area,
+body[data-mode="ocultar"] #core-strip { background-image: repeating-linear-gradient(45deg, transparent 0 14px, rgba(130,87,192,.06) 14px 28px); }
+
+/* Modelagem: a palavra tocada pela fono acende */
+.card.modeled { animation: modeled 1.2s ease-out; }
+@keyframes modeled {
+  0%   { box-shadow: 0 0 0 0 rgba(130,87,192,.9); transform: scale(1.06); }
+  100% { box-shadow: 0 0 0 14px rgba(130,87,192,0); transform: scale(1); }
+}
+
+/* Relatório de uso */
+.usage-report {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  padding: 12px;
+  background: var(--paper);
+  border-radius: 12px;
+  font-size: 15px;
+}
+.usage-report dd { font-weight: 700; text-align: right; }
+.set-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.set-btn.danger { background: var(--negacao-t); color: var(--negacao-c); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .card-slot { min-height: 84px; }
+  #core-strip .card-slot { min-height: 56px; }
+}
+@media (min-width: 600px) {
+  .card-slot { min-height: 140px; }
+}

@@ -35,6 +35,12 @@
       <button id="btn-guide-cancel" class="guide-cancel">Parar</button>
     </div>
 
+    <!-- Modo da fono (modelagem / ocultar palavras) -->
+    <div id="mode-banner" hidden>
+      <p id="mode-text"></p>
+      <button id="btn-mode-exit" class="guide-cancel">Sair</button>
+    </div>
+
     <!-- Área de pranchas -->
     <main id="board-area" aria-labelledby="board-title"></main>
 
@@ -83,6 +89,27 @@
       </button>
     </div>
 
+    <section class="set-group" aria-labelledby="set-pessoa">
+      <h3 id="set-pessoa">Pessoa que usa o app</h3>
+      <label class="set-row"><span>Fala de si como</span><select id="set-gender"></select></label>
+      <p class="sheet-note">Ajusta palavras como cansado/cansada e obrigado/obrigada.</p>
+    </section>
+
+    <section class="set-group" aria-labelledby="set-fono">
+      <h3 id="set-fono">Ferramentas da fono</h3>
+      <button id="btn-mode-model" class="set-btn">Modo modelagem</button>
+      <p class="sheet-note">Você toca nas palavras enquanto fala com a pessoa ("você QUER ÁGUA?"). O app mostra e fala a palavra, mas ela não entra na frase da pessoa. Não peça para ela repetir: ela aprende vendo você usar.</p>
+      <button id="btn-mode-hide" class="set-btn">Ocultar ou mostrar palavras</button>
+      <p class="sheet-note">Para apresentar o vocabulário aos poucos. A palavra oculta deixa o espaço vazio, então nada muda de lugar.</p>
+    </section>
+
+    <section class="set-group" aria-labelledby="set-dicas">
+      <h3 id="set-dicas">Dicas da busca</h3>
+      <label class="set-row set-col"><span>Tipo de dica</span><select id="set-hint-level"></select></label>
+      <label class="set-row"><span>Esperar antes da dica</span><select id="set-hint-delay"></select></label>
+      <p class="sheet-note">A espera dá tempo para a pessoa procurar sozinha. Reduza a dica aos poucos, conforme ela acerta.</p>
+    </section>
+
     <section class="set-group" aria-labelledby="set-voz">
       <h3 id="set-voz">Voz</h3>
       <label class="set-row"><span>Falar cada palavra ao tocar</span><input id="set-speak-on-tap" type="checkbox" /></label>
@@ -98,6 +125,12 @@
       <p class="sheet-note">Automático: 3 colunas no celular e 5 no tablet. Depois que a pessoa aprender onde ficam as palavras, evite mudar: as células mudam de lugar.</p>
     </section>
 
+    <section class="set-group" aria-labelledby="set-toque">
+      <h3 id="set-toque">Toque</h3>
+      <label class="set-row"><span>Ignorar toque repetido na mesma palavra</span><select id="set-debounce"></select></label>
+      <p class="sheet-note">Ajuda quem tem tremor ou toca duas vezes sem querer.</p>
+    </section>
+
     <section class="set-group" aria-labelledby="set-picto">
       <h3 id="set-picto">Pictogramas de pessoas</h3>
       <div class="picto-preview"><img id="picto-preview" alt="Exemplo de pictograma com a pele e o cabelo escolhidos" /></div>
@@ -111,6 +144,21 @@
       <label class="set-row"><span>Manter a tela ligada</span><input id="set-keep-awake" type="checkbox" /></label>
       <p id="keep-awake-note" class="sheet-note" hidden></p>
       <button id="btn-fullscreen" class="set-btn">Tela cheia</button>
+    </section>
+
+    <section class="set-group" aria-labelledby="set-registro">
+      <h3 id="set-registro">Registro de uso</h3>
+      <label class="set-row"><span>Registrar o uso neste aparelho</span><input id="set-log" type="checkbox" /></label>
+      <p class="sheet-note">Guarda quais palavras e frases foram usadas, para a fono acompanhar a evolução. Os dados ficam só neste aparelho e só saem se você exportar. São dados de saúde: combine o uso com a família.</p>
+      <div id="usage-area" hidden>
+        <label class="set-row"><span>Período</span><select id="set-usage-days"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="365">Último ano</option></select></label>
+        <dl id="usage-report" class="usage-report"></dl>
+        <p id="usage-top" class="sheet-note"></p>
+        <div class="set-actions">
+          <button id="btn-usage-export" class="set-btn">Exportar planilha (CSV)</button>
+          <button id="btn-usage-clear" class="set-btn danger">Apagar registro</button>
+        </div>
+      </div>
     </section>
 
     <section class="set-group" aria-labelledby="set-ajuda">

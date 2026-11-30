@@ -1,7 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#24324A"/>
-  <path d="M120 140h272a40 40 0 0 1 40 40v140a40 40 0 0 1-40 40H250l-82 66v-66h-48a40 40 0 0 1-40-40V180a40 40 0 0 1 40-40z" fill="#fff"/>
-  <circle cx="186" cy="250" r="24" fill="#1F9D55"/>
-  <circle cx="256" cy="250" r="24" fill="#1F9D55"/>
-  <circle cx="326" cy="250" r="24" fill="#1F9D55"/>
+  <!-- Fala Sim: balão de fala feito de teclas nas cores das classes de palavra -->
+  <rect width="512" height="512" rx="116" fill="#24324A"/>
+
+  <!-- balão (corpo + rabinho) -->
+  <path d="M152 104h208a64 64 0 0 1 64 64v150a64 64 0 0 1-64 64H236l-74 58a8 8 0 0 1-12.8-7.4L162 382h-10a64 64 0 0 1-64-64V168a64 64 0 0 1 64-64z" fill="#FFFFFF"/>
+
+  <!-- teclas: borda inferior mais escura, como as células do app -->
+  <g>
+    <rect x="128" y="146" width="116" height="92" rx="20" fill="#1F7A45"/>
+    <rect x="128" y="140" width="116" height="86" rx="20" fill="#2F9E5B"/>
+
+    <rect x="268" y="146" width="116" height="92" rx="20" fill="#B85F1C"/>
+    <rect x="268" y="140" width="116" height="86" rx="20" fill="#E07B2E"/>
+
+    <rect x="128" y="258" width="116" height="92" rx="20" fill="#C49200"/>
+    <rect x="128" y="252" width="116" height="86" rx="20" fill="#F2B705"/>
+
+    <rect x="268" y="258" width="116" height="92" rx="20" fill="#A8326F"/>
+    <rect x="268" y="252" width="116" height="86" rx="20" fill="#D24D92"/>
+  </g>
+
+  <!-- sorriso discreto na tecla rosa: o "sim" do Fala Sim -->
+  <path d="M302 290q24 22 48 0" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
 </svg>
