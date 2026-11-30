@@ -33,6 +33,7 @@
   --pergunta-c: #8257C0;    --pergunta-t: #EDE5F7;
   --tempo-c: #94663A;       --tempo-t: #F1E8DF;
   --frase-c: #24324A;       --frase-t: #FFFFFF;
+  --ligacao-c: #5E8C8A;     --ligacao-t: #E4EFEE;
 
   --touch: 48px;
   --radius: 14px;
@@ -107,6 +108,7 @@ img {
 [data-pos="pergunta"]    { --c: var(--pergunta-c);    --t: var(--pergunta-t); }
 [data-pos="tempo"]       { --c: var(--tempo-c);       --t: var(--tempo-t); }
 [data-pos="frase"]       { --c: var(--frase-c);       --t: var(--frase-t); }
+[data-pos="ligacao"]     { --c: var(--ligacao-c);     --t: var(--ligacao-t); }
 
 /* ───────────────────────────────────────────
    Barra de frase
@@ -326,6 +328,9 @@ img {
   line-height: 64px;
 }
 .card .card-label {
+  /* item flex: sem isto o rótulo não quebra linha e vaza do cartão */
+  min-width: 0;
+  max-width: 100%;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.15;
@@ -711,3 +716,25 @@ body[data-mode="ocultar"] #core-strip { background-image: repeating-linear-gradi
 @media (min-width: 600px) {
   .card-slot { min-height: 140px; }
 }
+
+/* Formas da palavra */
+#forms-list { list-style: none; display: grid; gap: 8px; margin-bottom: 12px; }
+.form-option {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid var(--folder-dk);
+  border-bottom-width: 4px;
+  border-radius: 12px;
+}
+.form-option strong { font-size: 20px; }
+.form-option span { font-size: 14px; color: var(--ink-soft); }
+.form-option.is-current { background: var(--verbo-t); border-color: var(--verbo-c); }
+.form-option:active { transform: translateY(2px); border-bottom-width: 2px; }
+.form-remove { width: 100%; justify-content: center; }

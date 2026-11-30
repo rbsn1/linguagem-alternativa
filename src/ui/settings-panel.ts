@@ -27,6 +27,7 @@ export interface SettingsPanelOptions {
 const CLASS_LABELS: Record<WordClass, string> = {
   verbo: 'verbos', substantivo: 'substantivos', pessoa: 'pessoas e pronomes', descritivo: 'descrições',
   social: 'social', negacao: 'negação', pergunta: 'perguntas', tempo: 'tempo', frase: 'frases prontas',
+  ligacao: 'palavras de ligação',
 };
 
 /** Pictograma de exemplo com pessoas, para pré-visualizar pele e cabelo. */
@@ -61,6 +62,7 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
   const keepAwakeNote = el<HTMLParagraphElement>('keep-awake-note');
   const fullscreen = el<HTMLButtonElement>('btn-fullscreen');
   const gender = el<HTMLSelectElement>('set-gender');
+  const grammar = el<HTMLInputElement>('set-grammar');
   const hintLevel = el<HTMLSelectElement>('set-hint-level');
   const hintDelay = el<HTMLSelectElement>('set-hint-delay');
   const debounce = el<HTMLSelectElement>('set-debounce');
@@ -135,6 +137,7 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
   function sync(): void {
     const s = opts.get();
     gender.value = s.gender;
+    grammar.checked = s.grammar;
     hintLevel.value = s.hintLevel;
     hintDelay.value = String(s.hintDelay);
     debounce.value = String(s.tapDebounceMs);
@@ -168,6 +171,7 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
   fullscreen.addEventListener('click', () => opts.screen.toggleFullscreen());
   el<HTMLButtonElement>('btn-test-voice').addEventListener('click', () => opts.testVoice());
   gender.addEventListener('change', () => change({ gender: gender.value as Gender }));
+  grammar.addEventListener('change', () => change({ grammar: grammar.checked }));
   hintLevel.addEventListener('change', () => change({ hintLevel: hintLevel.value as HintLevel }));
   hintDelay.addEventListener('change', () => change({ hintDelay: Number(hintDelay.value) as HintDelay }));
   debounce.addEventListener('change', () => change({ tapDebounceMs: Number(debounce.value) as TapDebounce }));

@@ -17,7 +17,9 @@ Candidatas, agrupadas pela classe usada no app (`pos`). Não é uma lista fechad
 | tempo | agora, depois, de novo, acabou, já, ainda |
 | (sem classe específica hoje) | isso, aqui, ali, também, com, para, de, em |
 
-Preposições e artigos ("de", "com", "para", "o/a") importam para formar frases mais longas; se forem entrar, provavelmente precisam de uma classe própria (o Fitzgerald modificado costuma usar uma cor para elas).
+Preposições, artigos e conjunções ("de", "com", "para", "o/a", "e", "mas", "porque") usam a classe `ligacao` e ficam na prancha "Palavras de ligação".
+
+Verbos levam `verb` (infinitivo) para a concordância e as formas da palavra funcionarem; confira se o verbo é irregular e, se for, inclua em `IRREGULARES` (`src/morfologia.ts`).
 
 ## Assunto (por tema)
 

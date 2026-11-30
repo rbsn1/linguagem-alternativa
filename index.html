@@ -80,6 +80,18 @@
     <ul id="search-results" aria-label="Resultados"></ul>
   </dialog>
 
+  <!-- Formas da palavra (abre ao tocar numa palavra da frase) -->
+  <dialog id="forms-dialog" class="sheet" aria-labelledby="forms-title">
+    <div class="sheet-head">
+      <h2 id="forms-title">Formas da palavra</h2>
+      <button class="sheet-close" data-close aria-label="Fechar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <ul id="forms-list" aria-label="Formas"></ul>
+    <button id="btn-form-remove" class="set-btn danger form-remove">Tirar da frase</button>
+  </dialog>
+
   <!-- Ajustes -->
   <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title">
     <div class="sheet-head">
@@ -93,6 +105,8 @@
       <h3 id="set-pessoa">Pessoa que usa o app</h3>
       <label class="set-row"><span>Fala de si como</span><select id="set-gender"></select></label>
       <p class="sheet-note">Ajusta palavras como cansado/cansada e obrigado/obrigada.</p>
+      <label class="set-row"><span>Ajuda com a gramática</span><input id="set-grammar" type="checkbox" /></label>
+      <p class="sheet-note">Conjuga os verbos sozinho: "eu + comer" vira "eu como", "ontem eu + comer" vira "ontem eu comi". Desligue se a fono quiser que a pessoa escolha a forma. Em qualquer caso, tocar numa palavra da frase mostra as outras formas dela.</p>
     </section>
 
     <section class="set-group" aria-labelledby="set-fono">

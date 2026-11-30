@@ -49,6 +49,8 @@ export type TapDebounce = (typeof TAP_DEBOUNCE_OPTIONS)[number];
 export interface Settings {
   /** Como a pessoa fala de si (concordância de gênero). */
   gender: Gender;
+  /** Concordância automática na frase (eu + comer → como; ontem + comer → comi). */
+  grammar: boolean;
   /** Falar cada palavra ao tocar. */
   speakOnTap: boolean;
   rate: number;
@@ -74,6 +76,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = {
   gender: 'm',
+  grammar: true,
   speakOnTap: true,
   rate: 1,
   pitch: 1,
@@ -118,6 +121,7 @@ export function parseSettings(raw: string | null): Settings {
   if (typeof data.lock === 'boolean') s.lock = data.lock;
   if (typeof data.keepAwake === 'boolean') s.keepAwake = data.keepAwake;
   if (data.gender === 'm' || data.gender === 'f') s.gender = data.gender;
+  if (typeof data.grammar === 'boolean') s.grammar = data.grammar;
   if ((HINT_DELAY_OPTIONS as readonly unknown[]).includes(data.hintDelay)) s.hintDelay = data.hintDelay as HintDelay;
   if (HINT_LEVEL_OPTIONS.some(o => o.value === data.hintLevel)) s.hintLevel = data.hintLevel as HintLevel;
   if ((TAP_DEBOUNCE_OPTIONS as readonly unknown[]).includes(data.tapDebounceMs)) s.tapDebounceMs = data.tapDebounceMs as TapDebounce;

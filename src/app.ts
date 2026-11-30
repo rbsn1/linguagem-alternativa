@@ -22,6 +22,8 @@ import type { Cell, Token } from './types';
 import { createScreenControls } from './ui/screen';
 import { setupSearchPanel } from './ui/search-panel';
 import { setupSettingsPanel } from './ui/settings-panel';
+import { setupFormsPanel } from './ui/forms-panel';
+import { formasDoToken, trocarForma } from './gramatica';
 
 // Prefixo "fala-sim:" vem do nome antigo do app; mantido para não apagar dados de quem já usa.
 const LS_SENTENCE = 'fala-sim:sentence';
@@ -149,11 +151,8 @@ export function startApp(): void {
       const lbl = document.createElement('span');
       lbl.textContent = tok.label;
       el.appendChild(lbl);
-      el.addEventListener('click', () => {
-        sentence = removeToken(sentence, i);
-        saveSentence();
-        renderSentence();
-      });
+      // toque abre as formas da palavra (tempos, plural…) e a opção de tirar da frase
+      el.addEventListener('click', () => forms.open(i, tok.label, formasDoToken(sentence, i)));
       sentenceEl.appendChild(el);
     });
     // mantém a palavra mais recente visível (a frase rola na horizontal)
@@ -169,14 +168,15 @@ export function startApp(): void {
       return;
     }
 
-    sentence = addToken(sentence, cell);
+    sentence = addToken(sentence, cell, settings.grammar);
     saveSentence();
     renderSentence(true);
+    const added = sentence[sentence.length - 1];
     // padrão "fala ao tocar", comum em CAA
-    if (settings.speakOnTap) say(cell.text || cell.label);
+    if (settings.speakOnTap) say(added?.text || cell.text || cell.label);
 
     const guided = !!guide && guide.cell.id === cell.id && guide.boardId === boardId;
-    logEvent({ kind: 'palavra', text: cell.text || cell.label, pos: cell.pos, guided });
+    logEvent({ kind: 'palavra', text: added?.text || cell.text || cell.label, pos: cell.pos, guided });
     if (guided) {
       guide = null;
       applyGuide();
@@ -458,6 +458,21 @@ export function startApp(): void {
     if (!settings.lock) { settingsPanel.open(); return; }
     if (!openedByHold) toast('Ajustes protegidos: segure o botão por 2 segundos.');
     openedByHold = false;
+  });
+
+  // ── Formas da palavra ──
+  const forms = setupFormsPanel({
+    onPick(index, texto) {
+      sentence = trocarForma(sentence, index, texto);
+      saveSentence();
+      renderSentence();
+      say(texto);
+    },
+    onRemove(index) {
+      sentence = removeToken(sentence, index);
+      saveSentence();
+      renderSentence();
+    },
   });
 
   // ── Falar frase ──

@@ -11,7 +11,8 @@ export type WordClass =
   | 'negacao'      // vermelho
   | 'pergunta'     // roxo
   | 'tempo'        // marrom
-  | 'frase';       // ardósia (frases prontas)
+  | 'frase'        // ardósia (frases prontas)
+  | 'ligacao';     // verde-acinzentado (de, com, para, e, o, a…)
 
 /** Uma célula da prancha: palavra/frase (entra na frase) ou categoria (abre outra prancha). */
 export interface Cell {
@@ -31,6 +32,10 @@ export interface Cell {
   pos?: WordClass;
   /** Variante feminina, para quando a pessoa fala de si no feminino (ajuste "gênero"). */
   fem?: { label?: string; text?: string };
+  /** Verbo no infinitivo (ou locução: "tomar banho"), para conjugar na frase. */
+  verb?: string;
+  /** Plural fora da regra (quando `plural()` erraria). */
+  pluralForm?: string;
 }
 
 /** Como a pessoa fala de si: define a concordância (cansado/cansada). */
@@ -51,4 +56,10 @@ export interface Token {
   pic?: number;
   emoji?: string;
   pos?: WordClass;
+  /** Verbo no infinitivo, para trocar o tempo depois. */
+  verb?: string;
+  /** Forma base (singular/masculino) para gerar plural e feminino. */
+  base?: string;
+  pluralForm?: string;
+  femForm?: string;
 }

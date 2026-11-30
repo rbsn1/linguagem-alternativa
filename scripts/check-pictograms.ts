@@ -18,14 +18,38 @@ for (const [boardId, board] of Object.entries(BOARDS)) {
   }
 }
 
-async function lookup(id: number): Promise<string[] | null> {
-  const res = await fetch(`https://api.arasaac.org/api/pictograms/pt/${id}`);
-  if (!res.ok) return null;
-  const data = (await res.json()) as ArasaacPictogram;
-  return data.keywords.map(k => k.keyword);
+const cache = new Map<number, Promise<string[] | null>>();
+
+async function fetchKeywords(id: number, tries = 3): Promise<string[] | null> {
+  try {
+    const res = await fetch(`https://api.arasaac.org/api/pictograms/pt/${id}`, { signal: AbortSignal.timeout(20000) });
+    if (res.status === 404 || res.status === 400) return null;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as ArasaacPictogram;
+    return data.keywords.map(k => k.keyword);
+  } catch (err) {
+    if (tries > 1) return fetchKeywords(id, tries - 1);
+    throw err;
+  }
 }
 
-const results = await Promise.all(rows.map(async r => ({ ...r, keywords: await lookup(r.pic) })));
+/** O mesmo ID usado em várias células é consultado uma vez só. */
+function lookup(id: number): Promise<string[] | null> {
+  if (!cache.has(id)) cache.set(id, fetchKeywords(id));
+  return cache.get(id) as Promise<string[] | null>;
+}
+
+// Poucas requisições por vez: a API do ARASAAC recusa rajadas grandes.
+const CONCURRENCY = 8;
+const results: (typeof rows[number] & { keywords: string[] | null })[] = new Array(rows.length);
+let next = 0;
+await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+  while (next < rows.length) {
+    const i = next++;
+    const row = rows[i] as typeof rows[number];
+    results[i] = { ...row, keywords: await lookup(row.pic) };
+  }
+}));
 
 let missing = 0;
 for (const r of results) {

@@ -73,8 +73,10 @@ src/sentence.ts       # regras puras da frase (adicionar, remover, limite, texto
 src/search.ts         # regras puras da busca: normalização, caminho de categorias até cada prancha
 src/settings.ts       # ajustes: tipos, padrões, validação do storage, URL do pictograma (pele/cabelo)
 src/cells.ts          # regras puras de célula: gênero (resolveCell) e chave para ocultar (cellKey)
+src/morfologia.ts     # conjugação (pt-BR falado), plural e feminino; tabela de irregulares
+src/gramatica.ts      # concordância na frase (sujeito, palavras de tempo) e "formas da palavra"
 src/usage.ts          # registro de uso: eventos, relatório para a fono, CSV
-src/ui/               # painéis: search-panel.ts, settings-panel.ts, screen.ts (tela cheia, Wake Lock), dialog.ts
+src/ui/               # painéis: search-panel.ts, settings-panel.ts, forms-panel.ts, screen.ts (tela cheia, Wake Lock), dialog.ts
 src/speech.ts         # TTS: speak(), stop(), available
 src/boards.ts         # dados: CORE (faixa núcleo) e BOARDS (pranchas e células)
 src/types.ts          # tipos Cell, Board, Boards, Token
@@ -104,7 +106,9 @@ interface Cell { id: string; label: string; text?: string; pic?: number; emoji?:
 - `pic`: ID numérico do pictograma ARASAAC.
 - `emoji`: fallback local, exibido quando não há `pic` ou quando a imagem falha (sem rede).
 - `board`: se presente, a célula é de **navegação** (categoria), abre essa sub-prancha e não entra na frase.
-- `pos`: classe gramatical (`verbo`, `substantivo`, `pessoa`, `descritivo`, `social`, `negacao`, `pergunta`, `tempo`); define a cor. Obrigatória em palavras, proibida em categorias.
+- `pos`: classe gramatical (`verbo`, `substantivo`, `pessoa`, `descritivo`, `social`, `negacao`, `pergunta`, `tempo`, `frase`, `ligacao`); define a cor. Obrigatória em palavras, proibida em categorias.
+- `verb`: infinitivo (ou locução, "tomar banho") de toda célula que é verbo. É o que permite conjugar. Verbo irregular novo precisa entrar na tabela `IRREGULARES` de `morfologia.ts` (há teste que conjuga todos os verbos do app).
+- `pluralForm`: plural quando a regra erraria (bom → bons, trem → trens).
 
 **Layout congelado** (memória motora): não reordene células nem a faixa núcleo. Palavra nova vai para o fim da prancha ou para uma prancha nova; para apresentar vocabulário aos poucos, use "ocultar palavras". Palavras com gênero levam `fem: { label, text }`.
 
@@ -126,6 +130,9 @@ A prancha inicial é sempre `root`. Para adicionar uma categoria nova: crie a pr
 - **Faixa núcleo**: `CORE` fica entre a frase e a prancha, igual em todas as pranchas (IDs no DOM: `core-<id>`). Palavras do núcleo não se repetem na prancha inicial (há teste).
 - **Busca com caminho guiado**: a busca não pula para a palavra. Ela volta ao início e destaca (`.guide-next`) a categoria a tocar em cada prancha até a palavra; fora do caminho, destaca Início. O guia termina quando a palavra é tocada ou em "Parar".
 - **Ajustes** (`fala-sim:settings` no localStorage): falar ao tocar, voz, velocidade, tom, colunas, pele e cabelo, proteção, manter a tela ligada, tela cheia. Aplicados na hora, sem botão salvar.
+- **Gramática** (ajuste "Ajuda com a gramática", ligado por padrão): ao entrar um verbo, conjuga pelo sujeito logo antes ("eu" + comer → "como"; "você"/"mamãe" → "come"; pula o "não") e pelo tempo ("ontem"/"já"/"antes" → passado; "amanhã"/"depois" → futuro). Registro falado: "a gente" = 3ª pessoa, futuro "vou comer", agora "estou comendo".
+- **Formas da palavra**: tocar numa palavra da frase abre os tempos do verbo, plural do substantivo ou feminino/plural da descrição, mais "Tirar da frase".
+- **Organização das pranchas**: Início tem palavras núcleo e as pastas principais (incluindo Descrições e Palavras de ligação); os assuntos (escola, brincar, rotina, animais, cores, roupas, transporte, trabalho e dinheiro, números) ficam em "Mais assuntos".
 - **Gênero**: o ajuste "Fala de si como" troca rótulo e fala pelas variantes `fem` (cansado/cansada). A busca acha as duas formas.
 - **Dicas do caminho guiado**: espera configurável (padrão 5 s) antes do destaque e três níveis: só texto ("fica em Início › Bebida"), destaque, destaque + fala. Evita dependência de dica.
 - **Modo modelagem** (Ajustes → Ferramentas da fono): toques da fono acendem e falam a palavra, sem entrar na frase da pessoa; registrado como `modelo`.
@@ -189,7 +196,8 @@ Em ordem aproximada de ganho para o usuário por esforço:
 
 - **Perfis por paciente**: ajustes, palavras ocultas e registro separados por pessoa (a fono usa um tablet com vários pacientes).
 - **Modo adultos/afasia**: frases e temas adultos (consulta, remédio, dinheiro, trabalho), sem infantilização.
-- **Ampliar o repertório**: pranchas de escola, brincar, rotina, trabalho, dinheiro, transporte; preposições ("de", "com", "para") com classe própria.
+- **Teclado com previsão de palavras** (alfabetização e quem já soletra).
+- **Mais assuntos**: comidas e bebidas regionais, casa (cômodos e objetos), clima, festas, esportes, emoções mais finas.
 - **Retirada gradual da dica**: reduzir o nível automaticamente conforme a pessoa acerta sem ajuda.
 - Editor de pranchas (adicionar/editar células sem mexer no código), persistido em `localStorage`/IndexedDB.
 - **Apoios visuais**: agenda visual e "primeiro/depois" com os mesmos pictogramas.

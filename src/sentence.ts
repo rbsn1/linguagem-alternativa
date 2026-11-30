@@ -1,13 +1,14 @@
 /**
  * sentence.ts — Regras puras da barra de frase (sem DOM, testáveis).
  */
+import { concordar } from './gramatica';
 import type { Cell, Token } from './types';
 
 /** Limite prático de itens na frase; os mais antigos saem primeiro. */
 export const MAX_TOKENS = 20;
 
 export function cellToToken(cell: Cell): Token {
-  return {
+  const token: Token = {
     id: cell.id,
     text: cell.text || cell.label,
     label: cell.label,
@@ -15,10 +16,18 @@ export function cellToToken(cell: Cell): Token {
     emoji: cell.emoji,
     pos: cell.pos,
   };
+  if (cell.verb) token.verb = cell.verb;
+  // base para plural/feminino: só quando rótulo e fala são a mesma palavra
+  if (!cell.verb && (cell.text ?? cell.label) === cell.label) token.base = cell.label;
+  if (cell.pluralForm) token.pluralForm = cell.pluralForm;
+  if (cell.fem?.label && cell.fem.label !== cell.label) token.femForm = cell.fem.label;
+  return token;
 }
 
-export function addToken(sentence: readonly Token[], cell: Cell): Token[] {
-  const next = [...sentence, cellToToken(cell)];
+/** Acrescenta a palavra; com `grammar`, aplica a concordância (eu + comer → como). */
+export function addToken(sentence: readonly Token[], cell: Cell, grammar = false): Token[] {
+  const token = cellToToken(cell);
+  const next = [...sentence, grammar ? concordar(sentence, token) : token];
   return next.length > MAX_TOKENS ? next.slice(next.length - MAX_TOKENS) : next;
 }
 
