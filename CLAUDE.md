@@ -42,7 +42,8 @@ O app é **mobile-first**: o uso principal é em celular e tablet, com toque, mu
 - **Preact** é a escolha para a UI quando ela crescer (modo de edição, configurações). Nada de React completo ou bibliotecas pesadas: o alvo é celular barato.
 - **PWA** via `vite-plugin-pwa` (Workbox): gera `manifest.webmanifest`, `sw.js` e os ícones (a partir de `public/favicon.svg`, por `pwa-assets.config.ts`). Pictogramas do ARASAAC ficam em cache `CacheFirst` (`arasaac-pictogramas`) para funcionar offline depois do primeiro uso.
 - **Vitest** para testes unitários. Planejado: Playwright com perfis de celular e axe, Dexie/IndexedDB para dados do usuário, Capacitor para lojas e TTS nativo.
-- Pictogramas: API pública do [ARASAAC](https://arasaac.org) (licença CC BY-NC-SA; mantenha a atribuição se o app for distribuído).
+- Pictogramas: API pública do [ARASAAC](https://arasaac.org) (licença CC BY-NC-SA: uso não comercial e atribuição obrigatória). O crédito fica na seção "Sobre" dos Ajustes; não remova.
+- Deploy: Vercel (`vercel.json`: build do Vite, `sw.js` sem cache, `/assets` imutável). Em HTTPS funcionam a instalação como app e o Wake Lock.
 - Voz: Web Speech API (`speechSynthesis`), com preferência por vozes `pt-BR`.
 
 ## Como rodar

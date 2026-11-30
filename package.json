@@ -5,7 +5,7 @@
   "description": "App de comunicação alternativa (CAA) mobile-first com pictogramas e voz",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "vite",

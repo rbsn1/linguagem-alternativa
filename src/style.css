@@ -649,3 +649,6 @@ img {
     transition: none !important;
   }
 }
+
+/* Crédito do ARASAAC (obrigatório pela licença) */
+.credit a { color: var(--strip); font-weight: 700; }
