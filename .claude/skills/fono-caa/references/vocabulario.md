@@ -1,4 +1,4 @@
-# Montando vocabulário no Fala Sim
+# Montando vocabulário no Prosinha
 
 Leia ao criar ou ampliar pranchas, a faixa núcleo ou frases prontas.
 

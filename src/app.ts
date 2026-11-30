@@ -1,5 +1,5 @@
 /**
- * app.ts — Lógica principal da interface do Fala Sim
+ * app.ts — Lógica principal da interface do Prosinha
  *
  * - Faixa núcleo fixa (CORE) em todas as pranchas
  * - Navegação por pranchas (pilha; Voltar e Início na barra de baixo)
@@ -23,6 +23,7 @@ import { createScreenControls } from './ui/screen';
 import { setupSearchPanel } from './ui/search-panel';
 import { setupSettingsPanel } from './ui/settings-panel';
 
+// Prefixo "fala-sim:" vem do nome antigo do app; mantido para não apagar dados de quem já usa.
 const LS_SENTENCE = 'fala-sim:sentence';
 const LS_SETTINGS = 'fala-sim:settings';
 const LS_USAGE = 'fala-sim:usage';
@@ -423,7 +424,7 @@ export function startApp(): void {
     get: () => settings,
     update: updateSettings,
     screen,
-    testVoice: () => say('Olá! Esta é a voz do Fala Sim.'),
+    testVoice: () => say('Olá! Esta é a voz do Prosinha.'),
     startMode: m => setMode(m),
     getUsage: () => usage,
     clearUsage() {

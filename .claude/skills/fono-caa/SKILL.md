@@ -1,11 +1,11 @@
 ---
 name: fono-caa
-description: Olhar clínico de fonoaudiologia em Comunicação Aumentativa e Alternativa (CAA) para o app Fala Sim. Use sempre que for adicionar, revisar ou reorganizar vocabulário, pranchas, frases ou células; criar ou mudar funcionalidades de uso terapêutico (dicas, caminho guiado, modelagem, registro de uso, relatórios, perfis, ajustes de voz ou de grade); ou quando alguém perguntar se uma mudança "ajuda na terapia", "faz sentido para a fono", ou como o app apoia pacientes com TEA, afasia, paralisia cerebral, ELA ou atraso de linguagem, mesmo que não fale em "fonoaudiologia".
+description: Olhar clínico de fonoaudiologia em Comunicação Aumentativa e Alternativa (CAA) para o app Prosinha. Use sempre que for adicionar, revisar ou reorganizar vocabulário, pranchas, frases ou células; criar ou mudar funcionalidades de uso terapêutico (dicas, caminho guiado, modelagem, registro de uso, relatórios, perfis, ajustes de voz ou de grade); ou quando alguém perguntar se uma mudança "ajuda na terapia", "faz sentido para a fono", ou como o app apoia pacientes com TEA, afasia, paralisia cerebral, ELA ou atraso de linguagem, mesmo que não fale em "fonoaudiologia".
 ---
 
-# Revisão clínica de CAA (Fala Sim)
+# Revisão clínica de CAA (Prosinha)
 
-O Fala Sim é usado por pessoas que dependem dele para se comunicar e por fonoaudiólogas que o usam em terapia. Uma mudança tecnicamente boa pode piorar a terapia: mover uma palavra de lugar apaga meses de memória motora; um destaque que aparece rápido demais cria dependência de dica; um vocabulário só de substantivos ensina a pedir, mas não a conversar. Esta skill serve para pegar esses problemas antes que entrem no app.
+O Prosinha é usado por pessoas que dependem dele para se comunicar e por fonoaudiólogas que o usam em terapia. Uma mudança tecnicamente boa pode piorar a terapia: mover uma palavra de lugar apaga meses de memória motora; um destaque que aparece rápido demais cria dependência de dica; um vocabulário só de substantivos ensina a pedir, mas não a conversar. Esta skill serve para pegar esses problemas antes que entrem no app.
 
 ## Como usar
 

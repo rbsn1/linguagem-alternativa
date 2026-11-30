@@ -4,7 +4,7 @@ Orientações para o Claude Code ao trabalhar neste repositório.
 
 ## Visão geral
 
-**Fala Sim** é um app web de Comunicação Aumentativa e Alternativa (CAA), inspirado no conceito do TD Snap: o usuário toca em células com pictogramas organizadas em pranchas, monta uma frase na barra superior e o app a fala em voz alta (pt-BR).
+**Prosinha** é um app web de Comunicação Aumentativa e Alternativa (CAA), inspirado no conceito do TD Snap: o usuário toca em células com pictogramas organizadas em pranchas, monta uma frase na barra superior e o app a fala em voz alta (pt-BR).
 
 - Público: pessoas com dificuldades de fala (TEA, afasia, paralisia cerebral etc.) e seus cuidadores/terapeutas.
 - Idioma da interface, do conteúdo e dos comentários de código: **português do Brasil**.
@@ -121,7 +121,7 @@ A prancha inicial é sempre `root`. Para adicionar uma categoria nova: crie a pr
 - **Navegação**: pilha `navStack` com as pranchas visitadas; Voltar desempilha um nível, Início volta para `root`. O título da prancha atual fica entre os dois.
 - **Frase**: array `sentence` de `Token`, limitado a `MAX_TOKENS` = 20 (os mais antigos saem); regras em `sentence.ts`. Tocar num token o remove; o botão apagar remove a última palavra.
 - **Fala ao tocar**: cada célula fala a própria palavra ao ser adicionada; o botão "Falar" fala a frase inteira (`text` unidos por espaço).
-- **Persistência**: a frase fica salva em `localStorage` na chave `fala-sim:sentence`.
+- **Persistência**: a frase fica salva em `localStorage` na chave `fala-sim:sentence`. (o prefixo `fala-sim:` é do nome antigo do app e fica assim de propósito: trocar apagaria os dados de quem já usa).
 - **Imagens**: URL do ARASAAC montada por `pictogramUrl(id, settings)` (inclui `skin`/`hair` escolhidos); em caso de erro, cai para o emoji (ou 🖼️). O cache offline é feito pelo service worker.
 - **Faixa núcleo**: `CORE` fica entre a frase e a prancha, igual em todas as pranchas (IDs no DOM: `core-<id>`). Palavras do núcleo não se repetem na prancha inicial (há teste).
 - **Busca com caminho guiado**: a busca não pula para a palavra. Ela volta ao início e destaca (`.guide-next`) a categoria a tocar em cada prancha até a palavra; fora do caminho, destaca Início. O guia termina quando a palavra é tocada ou em "Parar".
@@ -157,11 +157,11 @@ Resumo da [página do produto](https://www.tobiidynavox.com/pages/td-snap), para
 - **Acesso**: toque, olhar (eye gaze) e acionador (switch).
 - **Público**: TEA, afasia, paralisia cerebral, ELA; famílias e profissionais.
 
-O equivalente no Fala Sim deve ser construído com recursos abertos: vocabulário núcleo montado a partir de listas abertas de palavras frequentes do português, pictogramas do ARASAAC e Web Speech/TTS nativo. Não reproduza os conjuntos de pranchas do TD Snap nem o PODD.
+O equivalente no Prosinha deve ser construído com recursos abertos: vocabulário núcleo montado a partir de listas abertas de palavras frequentes do português, pictogramas do ARASAAC e Web Speech/TTS nativo. Não reproduza os conjuntos de pranchas do TD Snap nem o PODD.
 
 ## Decisão de plataforma: web/PWA primeiro, Capacitor depois
 
-**Decisão:** o Fala Sim segue como web/PWA, que roda em qualquer celular barato e cobre a maior parte do valor. O empacotamento com Capacitor vem numa segunda fase, para o que o navegador não permite. Eye gaze (controle pelo olhar) fica **fora do escopo**.
+**Decisão:** o Prosinha segue como web/PWA, que roda em qualquer celular barato e cobre a maior parte do valor. O empacotamento com Capacitor vem numa segunda fase, para o que o navegador não permite. Eye gaze (controle pelo olhar) fica **fora do escopo**.
 
 **Travar o aparelho no app (para a criança não abrir YouTube etc.):** uma página web ou PWA **não consegue** impedir que o usuário saia dela; é uma restrição de segurança do navegador. Por isso, em três níveis:
 

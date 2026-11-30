@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Fala Sim: balão de fala feito de teclas nas cores das classes de palavra -->
+  <!-- Prosinha: balão de fala feito de teclas nas cores das classes de palavra -->
   <rect width="512" height="512" rx="116" fill="#24324A"/>
 
   <!-- balão (corpo + rabinho) -->
@@ -20,6 +20,6 @@
     <rect x="268" y="252" width="116" height="86" rx="20" fill="#D24D92"/>
   </g>
 
-  <!-- sorriso discreto na tecla rosa: o "sim" do Fala Sim -->
+  <!-- sorriso discreto na tecla rosa: a alegria de uma boa prosa -->
   <path d="M302 290q24 22 48 0" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
 </svg>

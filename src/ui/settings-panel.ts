@@ -181,7 +181,7 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
     const blob = new Blob(['\uFEFF' + toCSV(opts.getUsage())], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `fala-sim-registro-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `prosinha-registro-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
