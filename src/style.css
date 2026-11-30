@@ -1,0 +1,316 @@
+/* ───────────────────────────────────────────
+   Reset e base
+─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary:    #2563eb;
+  --primary-dk: #1d4ed8;
+  --bg:         #f1f5f9;
+  --surface:    #ffffff;
+  --border:     #cbd5e1;
+  --text:       #1e293b;
+  --text-muted: #64748b;
+  --speak:      #16a34a;
+  --speak-dk:   #15803d;
+  --danger:     #dc2626;
+  --radius:     12px;
+  --shadow:     0 2px 8px rgba(0,0,0,.12);
+  --bar-h:      90px;
+  --nav-h:      48px;
+  --touch:      48px;  /* alvo de toque mínimo */
+  /* Colunas FIXAS da prancha: a célula não muda de lugar ao girar o aparelho
+     (memória motora). Futuramente vira configuração do usuário. */
+  --cols:       3;
+}
+
+/* Tablet: decidido pelo MENOR lado da tela, então girar não muda as colunas */
+@media (min-width: 600px) and (min-height: 600px) {
+  :root { --cols: 5; }
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  /* evita "puxar para atualizar" e rolagem da página inteira sem querer */
+  overscroll-behavior: none;
+}
+
+/* Toque: sem atraso/zoom de toque duplo (pinça continua funcionando),
+   sem menu de toque longo nem seleção de texto acidental */
+button, .sentence-token, .crumb {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.card img, .sentence-token img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ───────────────────────────────────────────
+   Barra de frase
+─────────────────────────────────────────── */
+#sentence-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+  background: var(--primary);
+  min-height: var(--bar-h);
+  flex-shrink: 0;
+  box-shadow: var(--shadow);
+}
+
+#sentence-display {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  /* uma linha só, rolando na horizontal (o app rola até a última palavra) */
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-height: 70px;
+  background: rgba(255,255,255,.15);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#sentence-display::-webkit-scrollbar { display: none; }
+.sentence-token { flex-shrink: 0; }
+
+.sentence-hint {
+  color: rgba(255,255,255,.75);
+  font-size: 14px;
+  align-self: center;
+}
+
+.sentence-token {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: white;
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform .1s;
+  gap: 2px;
+}
+.sentence-token:active { transform: scale(.92); }
+.sentence-token img  { width: 36px; height: 36px; object-fit: contain; }
+
+.icon-btn {
+  background: rgba(255,255,255,.2);
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-size: 20px;
+  width: var(--touch);
+  height: var(--touch);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .15s;
+  flex-shrink: 0;
+}
+.icon-btn:active { background: rgba(255,255,255,.4); }
+
+.speak-btn {
+  background: var(--speak);
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 0 16px;
+  height: var(--touch);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background .15s;
+  white-space: nowrap;
+}
+.speak-btn:active { transform: scale(.97); background: var(--speak-dk); }
+
+/* ───────────────────────────────────────────
+   Breadcrumb / Nav
+─────────────────────────────────────────── */
+#breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  min-height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.crumb {
+  color: var(--primary);
+  cursor: pointer;
+  white-space: nowrap;
+  font-weight: 600;
+  /* área de toque maior que o texto */
+  padding: 14px 8px;
+  margin: 0 -4px;
+}
+.crumb:active { text-decoration: underline; }
+.crumb-sep { color: var(--text-muted); }
+.crumb-current { color: var(--text-muted); white-space: nowrap; }
+
+/* ───────────────────────────────────────────
+   Grade de pictogramas
+─────────────────────────────────────────── */
+#board-area {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px 6px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color .15s, transform .1s, box-shadow .15s;
+  min-height: 104px;
+  min-width: 0;
+  font: inherit;
+}
+
+.card:active { transform: scale(.95); border-color: var(--primary); }
+
+/* hover só em dispositivos que têm hover de verdade (mouse);
+   no celular ele "gruda" depois do toque */
+@media (hover: hover) {
+  .card:hover       { border-color: var(--primary); box-shadow: 0 4px 16px rgba(37,99,235,.2); }
+  .icon-btn:hover   { background: rgba(255,255,255,.35); }
+  .speak-btn:hover  { background: var(--speak-dk); }
+  .crumb:hover      { text-decoration: underline; }
+  .sentence-token:hover { transform: scale(1.05); }
+}
+
+.card.category { background: #eff6ff; border-color: #bfdbfe; }
+.card.category .card-label { color: var(--primary); }
+
+.card img {
+  width: min(64px, 100%);
+  height: 64px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.card .card-emoji {
+  font-size: 44px;
+  line-height: 64px;
+}
+
+.card .card-label {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* ───────────────────────────────────────────
+   Feedback de fala
+─────────────────────────────────────────── */
+@keyframes pulse-speak {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,.5); }
+  50%       { box-shadow: 0 0 0 10px rgba(22,163,74,0); }
+}
+.speak-btn.speaking { animation: pulse-speak .7s ease infinite; background: var(--speak-dk); }
+
+/* ───────────────────────────────────────────
+   Loading skeleton
+─────────────────────────────────────────── */
+.skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+  border-radius: var(--radius);
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* ───────────────────────────────────────────
+   Responsivo — telas maiores
+─────────────────────────────────────────── */
+/* Telas maiores mudam só o TAMANHO das células, nunca o número de colunas */
+@media (min-width: 600px) {
+  .board-grid { gap: 12px; }
+  .card { min-height: 130px; padding: 12px 8px 10px; }
+  .card img { width: min(88px, 100%); height: 88px; }
+  .card .card-emoji { font-size: 60px; line-height: 88px; }
+  .card .card-label { font-size: 16px; }
+}
+
+/* Paisagem em celular: pouca altura, células mais baixas */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --bar-h: 72px; }
+  #sentence-display { min-height: 56px; max-height: 60px; }
+  .card { min-height: 80px; padding: 4px; gap: 2px; }
+  .card img { height: 48px; }
+  .card .card-emoji { font-size: 36px; line-height: 48px; }
+}
+
+/* ───────────────────────────────────────────
+   Toast de erro
+─────────────────────────────────────────── */
+#toast {
+  position: fixed;
+  bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1e293b;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 15px;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s;
+  z-index: 999;
+}
+#toast.show { opacity: 1; }

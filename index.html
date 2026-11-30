@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Fala Sim</title>
+  <meta name="description" content="App de comunicação alternativa com pictogramas e voz" />
+  <!-- manifest, theme-color, ícones e registro do service worker: injetados pelo vite-plugin-pwa -->
+</head>
+<body>
+  <div id="app">
+    <!-- Barra de frase -->
+    <header id="sentence-bar">
+      <button id="btn-back" class="icon-btn" title="Voltar" aria-label="Voltar">&#8592;</button>
+      <div id="sentence-display" aria-live="polite"></div>
+      <button id="btn-clear" class="icon-btn" title="Limpar" aria-label="Limpar frase">&#10005;</button>
+      <button id="btn-speak" class="speak-btn" title="Falar" aria-label="Falar frase">&#128266; Falar</button>
+    </header>
+
+    <!-- Área de pranchas -->
+    <main id="board-area" aria-label="Prancha de comunicação"></main>
+
+    <!-- Navegação de trilha (breadcrumb) -->
+    <nav id="breadcrumb" aria-label="Navegação"></nav>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

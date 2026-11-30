@@ -1,0 +1,35 @@
+{
+  "name": "fala-sim",
+  "private": true,
+  "version": "0.1.0",
+  "description": "App de comunicação alternativa (CAA) mobile-first com pictogramas e voz",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:pics": "node scripts/check-pictograms.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rbsn1/linguagem-alternativa.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rbsn1/linguagem-alternativa/issues"
+  },
+  "homepage": "https://github.com/rbsn1/linguagem-alternativa#readme",
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@vite-pwa/assets-generator": "^2.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}
