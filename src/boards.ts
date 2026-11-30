@@ -64,6 +64,13 @@ export const BOARDS: Boards = {
       { id: 'cat-descrever', pic: 4658, label: 'descrições', board: 'descrever' },
       { id: 'cat-palavrinhas', pic: 3026, label: 'palavras de ligação', board: 'palavrinhas' },
       { id: 'cat-mais', pic: 3233, label: 'mais assuntos', emoji: '🗂️', board: 'mais' },
+      // verbos núcleo que faltavam (gostar, poder, ter, ser, parar, dar): no fim, sem mover nada
+      { id: 'gostar',   text: 'gostar',             pic: 37826, label: 'gostar',   pos: 'verbo', verb: 'gostar' },
+      { id: 'poder',    text: 'poder',              pic: 35949, label: 'poder',    pos: 'verbo', verb: 'poder' },
+      { id: 'ter',      text: 'ter',                pic: 32761, label: 'ter',      pos: 'verbo', verb: 'ter' },
+      { id: 'e',        text: 'é',                  pic: 5858,  label: 'é',        pos: 'verbo', verb: 'ser' },
+      { id: 'parar',    text: 'parar',              pic: 7196,  label: 'parar',    pos: 'verbo', verb: 'parar' },
+      { id: 'dar',      text: 'dar',                pic: 28431, label: 'dar',      pos: 'verbo', verb: 'dar' },
     ],
   },
 

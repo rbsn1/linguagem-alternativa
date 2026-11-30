@@ -59,6 +59,7 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
   const preview = el<HTMLImageElement>('picto-preview');
   const lock = el<HTMLInputElement>('set-lock');
   const keepAwake = el<HTMLInputElement>('set-keep-awake');
+  const share = el<HTMLInputElement>('set-share');
   const keepAwakeNote = el<HTMLParagraphElement>('keep-awake-note');
   const fullscreen = el<HTMLButtonElement>('btn-fullscreen');
   const gender = el<HTMLSelectElement>('set-gender');
@@ -155,6 +156,7 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
     preview.src = pictogramUrl(PREVIEW_PIC, s);
     lock.checked = s.lock;
     keepAwake.checked = s.keepAwake;
+    share.checked = s.share;
   }
 
   // ── Controles → estado ──
@@ -168,6 +170,7 @@ export function setupSettingsPanel(opts: SettingsPanelOptions): { open(): void }
   hair.addEventListener('change', () => change({ hair: (hair.value || null) as Hair | null }));
   lock.addEventListener('change', () => change({ lock: lock.checked }));
   keepAwake.addEventListener('change', () => change({ keepAwake: keepAwake.checked }));
+  share.addEventListener('change', () => change({ share: share.checked }));
   fullscreen.addEventListener('click', () => opts.screen.toggleFullscreen());
   el<HTMLButtonElement>('btn-test-voice').addEventListener('click', () => opts.testVoice());
   gender.addEventListener('change', () => change({ gender: gender.value as Gender }));

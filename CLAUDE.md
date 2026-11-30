@@ -76,7 +76,7 @@ src/cells.ts          # regras puras de célula: gênero (resolveCell) e chave p
 src/morfologia.ts     # conjugação (pt-BR falado), plural e feminino; tabela de irregulares
 src/gramatica.ts      # concordância na frase (sujeito, palavras de tempo) e "formas da palavra"
 src/usage.ts          # registro de uso: eventos, relatório para a fono, CSV
-src/ui/               # painéis: search-panel.ts, settings-panel.ts, forms-panel.ts, screen.ts (tela cheia, Wake Lock), dialog.ts
+src/ui/               # painéis: search-panel.ts, settings-panel.ts, forms-panel.ts, screen.ts (tela cheia, Wake Lock), share.ts (Enviar), dialog.ts
 src/speech.ts         # TTS: speak(), stop(), available
 src/boards.ts         # dados: CORE (faixa núcleo) e BOARDS (pranchas e células)
 src/types.ts          # tipos Cell, Board, Boards, Token
@@ -129,10 +129,11 @@ A prancha inicial é sempre `root`. Para adicionar uma categoria nova: crie a pr
 - **Imagens**: URL do ARASAAC montada por `pictogramUrl(id, settings)` (inclui `skin`/`hair` escolhidos); em caso de erro, cai para o emoji (ou 🖼️). O cache offline é feito pelo service worker.
 - **Faixa núcleo**: `CORE` fica entre a frase e a prancha, igual em todas as pranchas (IDs no DOM: `core-<id>`). Palavras do núcleo não se repetem na prancha inicial (há teste).
 - **Busca com caminho guiado**: a busca não pula para a palavra. Ela volta ao início e destaca (`.guide-next`) a categoria a tocar em cada prancha até a palavra; fora do caminho, destaca Início. O guia termina quando a palavra é tocada ou em "Parar".
-- **Ajustes** (`fala-sim:settings` no localStorage): falar ao tocar, voz, velocidade, tom, colunas, pele e cabelo, proteção, manter a tela ligada, tela cheia. Aplicados na hora, sem botão salvar.
+- **Ajustes** (`fala-sim:settings` no localStorage): falar ao tocar, voz, velocidade, tom, colunas, pele e cabelo, proteção, manter a tela ligada, botão Enviar, tela cheia. Aplicados na hora, sem botão salvar.
 - **Gramática** (ajuste "Ajuda com a gramática", ligado por padrão): ao entrar um verbo, conjuga pelo sujeito logo antes ("eu" + comer → "como"; "você"/"mamãe" → "come"; pula o "não") e pelo tempo ("ontem"/"já"/"antes" → passado; "amanhã"/"depois" → futuro). Registro falado: "a gente" = 3ª pessoa, futuro "vou comer", agora "estou comendo".
+- **Enviar**: botão na barra de baixo (à esquerda de Buscar) que manda a frase pelo compartilhamento do sistema (Web Share: WhatsApp, SMS); sem ele, copia a frase. Pode ser desligado nos Ajustes (abre outro app, o que é uma saída em aparelho travado); desligado, o espaço fica vazio (`visibility: hidden`) para Buscar e Ajustes não mudarem de lugar.
 - **Formas da palavra**: tocar numa palavra da frase abre os tempos do verbo, plural do substantivo ou feminino/plural da descrição, mais "Tirar da frase".
-- **Organização das pranchas**: Início tem palavras núcleo e as pastas principais (incluindo Descrições e Palavras de ligação); os assuntos (escola, brincar, rotina, animais, cores, roupas, transporte, trabalho e dinheiro, números) ficam em "Mais assuntos".
+- **Organização das pranchas**: Início tem palavras núcleo (incluindo os verbos gostar, poder, ter, é, parar e dar, no fim) e as pastas principais (incluindo Descrições e Palavras de ligação); os assuntos (escola, brincar, rotina, animais, cores, roupas, transporte, trabalho e dinheiro, números) ficam em "Mais assuntos".
 - **Gênero**: o ajuste "Fala de si como" troca rótulo e fala pelas variantes `fem` (cansado/cansada). A busca acha as duas formas.
 - **Dicas do caminho guiado**: espera configurável (padrão 5 s) antes do destaque e três níveis: só texto ("fica em Início › Bebida"), destaque, destaque + fala. Evita dependência de dica.
 - **Modo modelagem** (Ajustes → Ferramentas da fono): toques da fono acendem e falam a palavra, sem entrar na frase da pessoa; registrado como `modelo`.

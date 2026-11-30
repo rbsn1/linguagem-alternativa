@@ -23,6 +23,7 @@ import { createScreenControls } from './ui/screen';
 import { setupSearchPanel } from './ui/search-panel';
 import { setupSettingsPanel } from './ui/settings-panel';
 import { setupFormsPanel } from './ui/forms-panel';
+import { shareText } from './ui/share';
 import { formasDoToken, trocarForma } from './gramatica';
 
 // Prefixo "fala-sim:" vem do nome antigo do app; mantido para não apagar dados de quem já usa.
@@ -71,6 +72,7 @@ export function startApp(): void {
   const btnBack = $<HTMLButtonElement>('btn-back');
   const btnHome = $<HTMLButtonElement>('btn-home');
   const btnSearch = $<HTMLButtonElement>('btn-search');
+  const btnShare = $<HTMLButtonElement>('btn-share');
   const btnSettings = $<HTMLButtonElement>('btn-settings');
   const btnBackspace = $<HTMLButtonElement>('btn-backspace');
   const btnClear = $<HTMLButtonElement>('btn-clear');
@@ -398,6 +400,8 @@ export function startApp(): void {
     if (settings.cols === 'auto') root.style.removeProperty('--cols');
     else root.style.setProperty('--cols', String(settings.cols));
     Speech.setVoice(settings.voiceName);
+    btnShare.classList.toggle('is-off', !settings.share);
+    btnShare.disabled = !settings.share;
 
     if (!previous || previous.keepAwake !== settings.keepAwake) {
       void screen.setKeepAwake(settings.keepAwake).then(ok => {
@@ -482,6 +486,16 @@ export function startApp(): void {
     btnSpeak.classList.add('speaking');
     say(fullText, () => btnSpeak.classList.remove('speaking'));
     logEvent({ kind: 'frase', text: fullText, symbols: sentence.length });
+  });
+
+  // ── Enviar frase por mensagem ──
+  btnShare.addEventListener('click', () => {
+    const fullText = sentenceText(sentence);
+    if (!fullText) { toast('Monte uma frase primeiro'); return; }
+    void shareText(fullText).then(result => {
+      if (result === 'copiado') toast('Frase copiada. Cole na conversa.');
+      else if (result === 'falhou') toast('Não foi possível enviar neste navegador.');
+    });
   });
 
   // ── Apagar última palavra ──

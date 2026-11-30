@@ -22,6 +22,12 @@ describe('parseSettings', () => {
     expect(s.hair).toBeNull();
     expect(s.speakOnTap).toBe(true);
   });
+
+  it('botão Enviar: ligado por padrão, pode ser desligado', () => {
+    expect(parseSettings(null).share).toBe(true);
+    expect(parseSettings(JSON.stringify({ share: false })).share).toBe(false);
+    expect(parseSettings(JSON.stringify({ share: 'não' })).share).toBe(true);
+  });
 });
 
 describe('pictogramUrl', () => {

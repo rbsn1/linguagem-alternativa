@@ -377,7 +377,7 @@ img {
 #board-nav {
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: auto auto 1fr auto auto;
+  grid-template-columns: auto auto 1fr auto auto auto;
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
@@ -435,6 +435,15 @@ img {
 }
 .nav-btn:active:not(:disabled) { background: #C6D2E1; }
 .nav-btn:disabled { opacity: .35; }
+/* Enviar desligado: o espaço fica vazio para Buscar e Ajustes não mudarem de lugar */
+.nav-btn.is-off { visibility: hidden; }
+
+/* Celular estreito: seis itens na barra de baixo sem espremer o título */
+@media (max-width: 420px) {
+  #board-nav { gap: 4px; }
+  .nav-btn { width: 52px; }
+  #board-title { font-size: 14px; }
+}
 
 /* ───────────────────────────────────────────
    Hover só com mouse (no toque ele "gruda")

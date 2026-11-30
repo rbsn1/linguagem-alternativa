@@ -65,6 +65,8 @@ export interface Settings {
   lock: boolean;
   /** Manter a tela ligada (Wake Lock). */
   keepAwake: boolean;
+  /** Mostrar o botão Enviar (abre outro app; dá para esconder em aparelho travado). */
+  share: boolean;
   hintDelay: HintDelay;
   hintLevel: HintLevel;
   tapDebounceMs: TapDebounce;
@@ -86,6 +88,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   hair: null,
   lock: false,
   keepAwake: false,
+  share: true,
   hintDelay: 5,
   hintLevel: 'destaque',
   tapDebounceMs: 0,
@@ -120,6 +123,7 @@ export function parseSettings(raw: string | null): Settings {
   if (HAIR_OPTIONS.some(o => o.value === data.hair)) s.hair = data.hair as Hair;
   if (typeof data.lock === 'boolean') s.lock = data.lock;
   if (typeof data.keepAwake === 'boolean') s.keepAwake = data.keepAwake;
+  if (typeof data.share === 'boolean') s.share = data.share;
   if (data.gender === 'm' || data.gender === 'f') s.gender = data.gender;
   if (typeof data.grammar === 'boolean') s.grammar = data.grammar;
   if ((HINT_DELAY_OPTIONS as readonly unknown[]).includes(data.hintDelay)) s.hintDelay = data.hintDelay as HintDelay;

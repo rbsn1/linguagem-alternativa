@@ -26,6 +26,19 @@ describe('concordância automática', () => {
     expect(sentenceText(frase(voce, quero))).toBe('você quer');
   });
 
+  it('"é" (ser) e os verbos núcleo do Início concordam com o sujeito', () => {
+    const e: Cell = { id: 'e', label: 'é', pos: 'verbo', verb: 'ser' };
+    const isso: Cell = { id: 'isso', label: 'isso', pos: 'pessoa' };
+    const gostar: Cell = { id: 'gostar', label: 'gostar', pos: 'verbo', verb: 'gostar' };
+    const poder: Cell = { id: 'poder', label: 'poder', pos: 'verbo', verb: 'poder' };
+    expect(sentenceText(frase(e))).toBe('é');
+    expect(sentenceText(frase(isso, e))).toBe('isso é');
+    expect(sentenceText(frase(eu, e))).toBe('eu sou');
+    expect(sentenceText(frase(eu, gostar))).toBe('eu gosto');
+    expect(sentenceText(frase(voce, poder))).toBe('você pode');
+    expect(sentenceText(frase(eu, nao, poder))).toBe('eu não posso');
+  });
+
   it('pula o "não" para achar o sujeito', () => {
     expect(sentenceText(frase(eu, nao, comer))).toBe('eu não como');
   });
