@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARDS } from '../src/boards';
+import { BOARDS, CORE } from '../src/boards';
 
 describe('integridade das pranchas', () => {
   it('existe a prancha inicial root', () => {
@@ -16,6 +16,13 @@ describe('integridade das pranchas', () => {
       it('aponta só para pranchas que existem', () => {
         for (const c of board.cells) {
           if (c.board) expect(BOARDS, `${boardId}/${c.id} → ${c.board}`).toHaveProperty(c.board);
+        }
+      });
+
+      it('toda palavra tem classe gramatical (cor) e categoria não tem', () => {
+        for (const c of board.cells) {
+          if (c.board) expect(c.pos, `${boardId}/${c.id}`).toBeUndefined();
+          else expect(c.pos, `${boardId}/${c.id}`).toBeDefined();
         }
       });
 
@@ -39,4 +46,25 @@ describe('integridade das pranchas', () => {
     }
     expect([...seen].sort()).toEqual(Object.keys(BOARDS).sort());
   });
+
+  describe('faixa núcleo', () => {
+    it('tem de 4 a 6 palavras, todas com classe e pictograma, IDs únicos', () => {
+      expect(CORE.length).toBeGreaterThanOrEqual(4);
+      expect(CORE.length).toBeLessThanOrEqual(6);
+      expect(new Set(CORE.map(c => c.id)).size).toBe(CORE.length);
+      for (const c of CORE) {
+        expect(c.board, c.id).toBeUndefined();
+        expect(c.pos, c.id).toBeDefined();
+        expect(c.pic, c.id).toBeDefined();
+      }
+    });
+
+    it('não repete palavras do núcleo na prancha inicial', () => {
+      const coreText = new Set(CORE.map(c => c.text ?? c.label));
+      for (const c of BOARDS.root?.cells ?? []) {
+        expect(coreText.has(c.text ?? c.label), c.id).toBe(false);
+      }
+    });
+  });
 });
+

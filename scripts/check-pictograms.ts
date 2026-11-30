@@ -4,14 +4,14 @@
  *
  * Uso: npm run check:pics   (precisa de internet; sai com código 1 se algum ID não existir)
  */
-import { BOARDS } from '../src/boards.ts';
+import { BOARDS, CORE } from '../src/boards.ts';
 
 interface ArasaacPictogram {
   _id: number;
   keywords: { keyword: string }[];
 }
 
-const rows: { where: string; label: string; pic: number }[] = [];
+const rows: { where: string; label: string; pic: number }[] = CORE.flatMap(c => (c.pic === undefined ? [] : [{ where: `nucleo/${c.id}`, label: c.label, pic: c.pic }]));
 for (const [boardId, board] of Object.entries(BOARDS)) {
   for (const cell of board.cells) {
     if (cell.pic !== undefined) rows.push({ where: `${boardId}/${cell.id}`, label: cell.label, pic: cell.pic });

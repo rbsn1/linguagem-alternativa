@@ -26,6 +26,16 @@ O app é **mobile-first**: o uso principal é em celular e tablet, com toque, mu
 - Performance: pouco JS, nada de bibliotecas pesadas, imagens com `loading="lazy"` e cache offline. Meça em aparelho modesto (CPU throttling 4× no DevTools).
 - Pense em instalação como app (PWA com `display: standalone`, ícones, orientação) e, mais adiante, num empacotamento nativo (Capacitor).
 
+## Identidade visual
+
+- **Cores por classe gramatical** (Fitzgerald modificado): cada célula de palavra tem `pos` (`WordClass` em `types.ts`) e o CSS pinta borda e fundo por `[data-pos]`. Verbo verde, substantivo laranja, pessoa amarelo, descritivo azul, social rosa, negação vermelho, pergunta roxo, tempo marrom. Toda palavra nova precisa de `pos` (há teste para isso).
+- **Categorias têm forma de pasta com aba** e não têm `pos`. A forma, não só a cor, diz "isto abre outra prancha".
+- Células parecem teclas físicas (borda inferior grossa que "afunda" ao toque). Movimento só como resposta a toque; `prefers-reduced-motion` desliga tudo.
+- Fonte: **Atkinson Hyperlegible Next** (feita para baixa visão), embutida via `@fontsource` e pré-cacheada no PWA.
+- Paleta e tokens em `:root` de `style.css`; ícones são SVG inline no `index.html`, sem biblioteca.
+- Layout: frase + apagar última palavra + limpar + Falar em cima; Voltar, título da prancha e Início **embaixo, ao alcance do polegar**. Os botões de navegação ficam sempre no mesmo lugar e só são desativados na prancha inicial.
+- Pictogramas sempre do ARASAAC (inclusive nas categorias); não misture conjuntos de símbolos.
+
 ## Stack
 
 - **Vite** (build/dev server) + **TypeScript** estrito, ES modules. Sem framework de UI por enquanto: DOM direto.
@@ -55,16 +65,19 @@ O service worker só é gerado no build (`devOptions.enabled: false`); teste o c
 ## Estrutura
 
 ```
-index.html            # casca: barra de frase, área da prancha, breadcrumb; carrega src/main.ts
-src/main.ts           # ponto de entrada: importa o CSS e chama startApp()
-src/app.ts            # lógica da UI (DOM): navegação, renderização, eventos, persistência
+index.html            # casca: barra de frase, área da prancha, navegação inferior, ícones SVG; carrega src/main.ts
+src/main.ts           # ponto de entrada: importa fonte e CSS e chama startApp()
+src/app.ts            # lógica da UI (DOM): núcleo, prancha, navegação, frase, caminho guiado, ajustes
 src/sentence.ts       # regras puras da frase (adicionar, remover, limite, texto, leitura do storage)
+src/search.ts         # regras puras da busca: normalização, caminho de categorias até cada prancha
+src/settings.ts       # ajustes: tipos, padrões, validação do storage, URL do pictograma (pele/cabelo)
+src/ui/               # painéis: search-panel.ts, settings-panel.ts, screen.ts (tela cheia, Wake Lock), dialog.ts
 src/speech.ts         # TTS: speak(), stop(), available
-src/boards.ts         # dados: BOARDS (pranchas e células)
+src/boards.ts         # dados: CORE (faixa núcleo) e BOARDS (pranchas e células)
 src/types.ts          # tipos Cell, Board, Boards, Token
 src/style.css         # todo o estilo; variáveis de tema em :root
 public/favicon.svg    # fonte dos ícones do PWA
-tests/                # Vitest: sentence.test.ts, boards.test.ts (integridade das pranchas)
+tests/                # Vitest: sentence, search, settings, boards (integridade das pranchas e do núcleo)
 scripts/              # utilitários de manutenção (check-pictograms.ts)
 vite.config.ts        # Vite + PWA (manifest, cache do ARASAAC)
 pwa-assets.config.ts  # geração de ícones
@@ -78,7 +91,7 @@ Tipos em `src/types.ts`:
 
 ```ts
 type Boards = Record<string, { title: string; cells: Cell[] }>;
-interface Cell { id: string; label: string; text?: string; pic?: number; emoji?: string; board?: string }
+interface Cell { id: string; label: string; text?: string; pic?: number; emoji?: string; board?: string; pos?: WordClass }
 ```
 
 - `id`: único na prancha; vira `id="cell-<id>"` no DOM.
@@ -87,6 +100,7 @@ interface Cell { id: string; label: string; text?: string; pic?: number; emoji?:
 - `pic`: ID numérico do pictograma ARASAAC.
 - `emoji`: fallback local, exibido quando não há `pic` ou quando a imagem falha (sem rede).
 - `board`: se presente, a célula é de **navegação** (categoria), abre essa sub-prancha e não entra na frase.
+- `pos`: classe gramatical (`verbo`, `substantivo`, `pessoa`, `descritivo`, `social`, `negacao`, `pergunta`, `tempo`); define a cor. Obrigatória em palavras, proibida em categorias.
 
 A prancha inicial é sempre `root`. Para adicionar uma categoria nova: crie a prancha em `BOARDS` e uma célula com `board: '<id>'` em `root` (ou em outra prancha).
 
@@ -98,11 +112,16 @@ A prancha inicial é sempre `root`. Para adicionar uma categoria nova: crie a pr
 
 ## Comportamento da UI (src/app.ts)
 
-- **Navegação**: pilha `navStack` com as pranchas visitadas; o botão ← volta um nível; clicar num item do breadcrumb volta direto para aquele nível.
-- **Frase**: array `sentence` de `Token`, limitado a `MAX_TOKENS` = 20 (os mais antigos saem); regras em `sentence.ts`. Tocar num token o remove.
+- **Navegação**: pilha `navStack` com as pranchas visitadas; Voltar desempilha um nível, Início volta para `root`. O título da prancha atual fica entre os dois.
+- **Frase**: array `sentence` de `Token`, limitado a `MAX_TOKENS` = 20 (os mais antigos saem); regras em `sentence.ts`. Tocar num token o remove; o botão apagar remove a última palavra.
 - **Fala ao tocar**: cada célula fala a própria palavra ao ser adicionada; o botão "Falar" fala a frase inteira (`text` unidos por espaço).
 - **Persistência**: a frase fica salva em `localStorage` na chave `fala-sim:sentence`.
-- **Imagens**: URL do ARASAAC montada por `ARASAAC_URL(id)`; em caso de erro, cai para o emoji (ou 🖼️). O cache offline é feito pelo service worker.
+- **Imagens**: URL do ARASAAC montada por `pictogramUrl(id, settings)` (inclui `skin`/`hair` escolhidos); em caso de erro, cai para o emoji (ou 🖼️). O cache offline é feito pelo service worker.
+- **Faixa núcleo**: `CORE` fica entre a frase e a prancha, igual em todas as pranchas (IDs no DOM: `core-<id>`). Palavras do núcleo não se repetem na prancha inicial (há teste).
+- **Busca com caminho guiado**: a busca não pula para a palavra. Ela volta ao início e destaca (`.guide-next`) a categoria a tocar em cada prancha até a palavra; fora do caminho, destaca Início. O guia termina quando a palavra é tocada ou em "Parar".
+- **Ajustes** (`fala-sim:settings` no localStorage): falar ao tocar, voz, velocidade, tom, colunas, pele e cabelo, proteção, manter a tela ligada, tela cheia. Aplicados na hora, sem botão salvar.
+- **Proteção**: com "Proteger os ajustes" ligado, o botão Ajustes só abre segurando 2 s (toque rápido mostra aviso). A seção de ajuda ensina Fixar app (Android) e Acesso Guiado (iOS).
+- **Voz no iPhone**: o Safari só fala se a primeira fala for pedida dentro de um toque (`speech.ts` libera no primeiro toque) e fica mudo no modo silencioso, sem erro.
 
 ## Convenções
 
@@ -113,13 +132,52 @@ A prancha inicial é sempre `root`. Para adicionar uma categoria nova: crie a pr
   - `aria-label` em botões, `aria-live` na barra de frase;
   - nada de ação que dependa só de hover, gesto complexo ou tempo curto;
   - feedback visual para cada toque.
-- Cores e medidas ficam em variáveis CSS em `:root` (`--primary`, `--speak`, `--bar-h` etc.); reutilize-as.
+- Cores e medidas ficam em variáveis CSS em `:root` (`--strip`, `--speak`, `--touch`, cores `--<classe>-c/-t` etc.); reutilize-as.
 - O app precisa funcionar degradado: sem rede (emoji no lugar da imagem) e sem TTS (aviso via `toast`, frase ainda exibida).
+
+## Referência: o que o TD Snap oferece (só como inspiração)
+
+Resumo da [página do produto](https://www.tobiidynavox.com/pages/td-snap), para orientar o roteiro. Serve para entender **que tipo de recurso** um app de CAA maduro tem, não para copiar: os conjuntos de pranchas, nomes, layouts e símbolos deles são proprietários.
+
+- **Conjuntos de pranchas por perfil**: vocabulário núcleo com pictogramas (linguagem e alfabetização), planejamento motor (palavra sempre no mesmo lugar), frases por tema, só texto (para quem lê), varredura (para quem usa acionador), afasia (adultos) e PODD (metodologia de terceiros, licença própria).
+- **Ferramentas comuns**: personalização de tom de pele/cabelo dos pictogramas, editor de botões, busca de palavra que mostra o caminho até ela, apoios visuais (agenda, timer, roteiros), frases rápidas do dia a dia, backup na nuvem compartilhado com a equipe (família, terapeutas).
+- **Voz**: muitas vozes sintéticas e voz gravada (do próprio usuário ou de um doador).
+- **Acesso**: toque, olhar (eye gaze) e acionador (switch).
+- **Público**: TEA, afasia, paralisia cerebral, ELA; famílias e profissionais.
+
+O equivalente no Fala Sim deve ser construído com recursos abertos: vocabulário núcleo montado a partir de listas abertas de palavras frequentes do português, pictogramas do ARASAAC e Web Speech/TTS nativo. Não reproduza os conjuntos de pranchas do TD Snap nem o PODD.
+
+## Decisão de plataforma: web/PWA primeiro, Capacitor depois
+
+**Decisão:** o Fala Sim segue como web/PWA, que roda em qualquer celular barato e cobre a maior parte do valor. O empacotamento com Capacitor vem numa segunda fase, para o que o navegador não permite. Eye gaze (controle pelo olhar) fica **fora do escopo**.
+
+**Travar o aparelho no app (para a criança não abrir YouTube etc.):** uma página web ou PWA **não consegue** impedir que o usuário saia dela; é uma restrição de segurança do navegador. Por isso, em três níveis:
+
+1. **Recurso do sistema (agora, sem código):** o app ensina o cuidador a ativar:
+   - Android, **Fixar app** (Configurações → Segurança → Fixação de apps). Para sair, é preciso segurar Voltar + Visão geral e digitar o PIN.
+   - iPhone/iPad, **Acesso Guiado** (Ajustes → Acessibilidade → Acesso Guiado). Clique triplo no botão lateral; código para sair.
+2. **No web (agora):** tela cheia (Fullscreen API), tela sempre acesa (Screen Wake Lock API) e **modo bloqueio interno**, para que a criança não edite pranchas nem entre nas configurações. Nada disso impede sair do app; só complementa o nível 1.
+3. **Capacitor (fase 2):** no Android, modo travado nativo (*lock task*/*screen pinning*, saída com PIN do cuidador); num aparelho dedicado (*device owner*), quiosque completo. No iOS, travar sem MDM só pelo Acesso Guiado.
+
+**O que a web cobre e o que não cobre:**
+
+| Recurso | Na web |
+|---|---|
+| Pranchas, vocabulário núcleo, busca, frases rápidas, editor, apoios visuais | Sim |
+| Offline | Sim (PWA). Peça `navigator.storage.persist()` para os dados não serem apagados pelo navegador |
+| Acionador (switch) | Sim: acionadores Bluetooth aparecem como teclado; a varredura é lógica do app |
+| Voz | Parcial: depende das vozes do aparelho. O Capacitor permite usar o TTS nativo, melhor e offline |
+| Voz gravada da própria pessoa | Só frases gravadas (áudio); voz sintetizada a partir dela não |
+| Eye gaze | Fora do escopo: rastrear o olhar pela câmera é impreciso; os aparelhos dedicados usam hardware próprio |
+| Backup na nuvem com a equipe | Possível, mas exige um servidor (decisão futura) |
 
 ## Pendências conhecidas / próximos passos possíveis
 
-- Playwright com perfis de celular + axe.
+Em ordem aproximada de ganho para o usuário por esforço:
+
+- **Ampliar o repertório**: mais palavras núcleo e pranchas de assunto (escola, corpo e saúde, brincar, rotina, trabalho, dinheiro, transporte), para crianças e adultos.
 - Editor de pranchas (adicionar/editar células sem mexer no código), persistido em `localStorage`/IndexedDB.
-- Configurações: tamanho da grade, velocidade/tom da voz, escolha de voz.
-- Código de cores por classe gramatical (Fitzgerald Key ou similar) e vocabulário núcleo fixo.
-- Modo "bloqueio" para cuidadores, para que o usuário não edite nada sem querer.
+- **Apoios visuais**: agenda visual e "primeiro/depois" com os mesmos pictogramas.
+- **Varredura com acionador**: destaque automático das células, seleção por tecla/acionador. Importante para paralisia cerebral e ELA.
+- Playwright com perfis de celular + axe.
+- **Fase 2, Capacitor:** modo travado nativo no Android e TTS nativo.

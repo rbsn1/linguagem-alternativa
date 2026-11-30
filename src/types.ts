@@ -1,3 +1,18 @@
+/**
+ * Classe da palavra, usada no código de cores (Fitzgerald modificado).
+ * A cor de cada classe fica em style.css (`[data-pos="..."]`).
+ */
+export type WordClass =
+  | 'verbo'        // verde
+  | 'substantivo'  // laranja
+  | 'pessoa'       // amarelo (pessoas e pronomes)
+  | 'descritivo'   // azul (adjetivos, advérbios, sentimentos)
+  | 'social'       // rosa (cumprimentos, cortesia, sim)
+  | 'negacao'      // vermelho
+  | 'pergunta'     // roxo
+  | 'tempo'        // marrom
+  | 'frase';       // ardósia (frases prontas)
+
 /** Uma célula da prancha: palavra/frase (entra na frase) ou categoria (abre outra prancha). */
 export interface Cell {
   /** Único dentro da prancha; vira `id="cell-<id>"` no DOM. */
@@ -12,6 +27,8 @@ export interface Cell {
   emoji?: string;
   /** Se presente, a célula é de navegação e abre esta sub-prancha. */
   board?: string;
+  /** Classe da palavra (obrigatória em células de palavra, ausente em categorias). */
+  pos?: WordClass;
 }
 
 export interface Board {
@@ -28,4 +45,5 @@ export interface Token {
   label: string;
   pic?: number;
   emoji?: string;
+  pos?: WordClass;
 }

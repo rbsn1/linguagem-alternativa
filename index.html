@@ -11,18 +11,131 @@
   <div id="app">
     <!-- Barra de frase -->
     <header id="sentence-bar">
-      <button id="btn-back" class="icon-btn" title="Voltar" aria-label="Voltar">&#8592;</button>
-      <div id="sentence-display" aria-live="polite"></div>
-      <button id="btn-clear" class="icon-btn" title="Limpar" aria-label="Limpar frase">&#10005;</button>
-      <button id="btn-speak" class="speak-btn" title="Falar" aria-label="Falar frase">&#128266; Falar</button>
+      <div id="sentence-display" aria-live="polite" aria-label="Frase"></div>
+      <button id="btn-backspace" class="bar-btn" aria-label="Apagar última palavra">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M13 12h5"/></svg>
+        <span>Apagar</span>
+      </button>
+      <button id="btn-clear" class="bar-btn" aria-label="Limpar a frase toda">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>
+        <span>Limpar</span>
+      </button>
+      <button id="btn-speak" class="speak-btn" aria-label="Falar frase">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+        <span>Falar</span>
+      </button>
     </header>
 
-    <!-- Área de pranchas -->
-    <main id="board-area" aria-label="Prancha de comunicação"></main>
+    <!-- Faixa núcleo: as mesmas palavras, no mesmo lugar, em todas as pranchas -->
+    <div id="core-strip" role="group" aria-label="Palavras principais"></div>
 
-    <!-- Navegação de trilha (breadcrumb) -->
-    <nav id="breadcrumb" aria-label="Navegação"></nav>
+    <!-- Aviso do caminho guiado (busca) -->
+    <div id="guide-banner" hidden>
+      <p id="guide-text"></p>
+      <button id="btn-guide-cancel" class="guide-cancel">Parar</button>
+    </div>
+
+    <!-- Área de pranchas -->
+    <main id="board-area" aria-labelledby="board-title"></main>
+
+    <!-- Navegação: embaixo, ao alcance do polegar -->
+    <nav id="board-nav" aria-label="Navegação entre pranchas">
+      <button id="btn-back" class="nav-btn" aria-label="Voltar para a prancha anterior">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        <span>Voltar</span>
+      </button>
+      <button id="btn-home" class="nav-btn" aria-label="Ir para o início">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/></svg>
+        <span>Início</span>
+      </button>
+      <h1 id="board-title">Início</h1>
+      <button id="btn-search" class="nav-btn" aria-label="Buscar palavra">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+        <span>Buscar</span>
+      </button>
+      <button id="btn-settings" class="nav-btn" aria-label="Ajustes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        <span>Ajustes</span>
+      </button>
+    </nav>
   </div>
+
+  <!-- Busca -->
+  <dialog id="search-dialog" class="sheet" aria-labelledby="search-title">
+    <div class="sheet-head">
+      <h2 id="search-title">Buscar palavra</h2>
+      <button class="sheet-close" data-close aria-label="Fechar busca">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <input id="search-input" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
+           placeholder="Digite uma palavra, ex.: água" aria-describedby="search-help" />
+    <p id="search-help" class="sheet-note">Escolha a palavra e o app mostra onde tocar para chegar até ela.</p>
+    <ul id="search-results" aria-label="Resultados"></ul>
+  </dialog>
+
+  <!-- Ajustes -->
+  <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title">
+    <div class="sheet-head">
+      <h2 id="settings-title">Ajustes</h2>
+      <button class="sheet-close" data-close aria-label="Fechar ajustes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <section class="set-group" aria-labelledby="set-voz">
+      <h3 id="set-voz">Voz</h3>
+      <label class="set-row"><span>Falar cada palavra ao tocar</span><input id="set-speak-on-tap" type="checkbox" /></label>
+      <label class="set-row set-col"><span>Voz</span><select id="set-voice"></select></label>
+      <label class="set-row set-col"><span>Velocidade <output id="out-rate"></output></span><input id="set-rate" type="range" /></label>
+      <label class="set-row set-col"><span>Tom <output id="out-pitch"></output></span><input id="set-pitch" type="range" /></label>
+      <button id="btn-test-voice" class="set-btn">Testar voz</button>
+    </section>
+
+    <section class="set-group" aria-labelledby="set-prancha">
+      <h3 id="set-prancha">Prancha</h3>
+      <label class="set-row"><span>Colunas</span><select id="set-cols"></select></label>
+      <p class="sheet-note">Automático: 3 colunas no celular e 5 no tablet. Depois que a pessoa aprender onde ficam as palavras, evite mudar: as células mudam de lugar.</p>
+    </section>
+
+    <section class="set-group" aria-labelledby="set-picto">
+      <h3 id="set-picto">Pictogramas de pessoas</h3>
+      <div class="picto-preview"><img id="picto-preview" alt="Exemplo de pictograma com a pele e o cabelo escolhidos" /></div>
+      <label class="set-row"><span>Pele</span><select id="set-skin"></select></label>
+      <label class="set-row"><span>Cabelo</span><select id="set-hair"></select></label>
+    </section>
+
+    <section class="set-group" aria-labelledby="set-tela">
+      <h3 id="set-tela">Tela e proteção</h3>
+      <label class="set-row"><span>Proteger os ajustes (segurar 2 segundos para abrir)</span><input id="set-lock" type="checkbox" /></label>
+      <label class="set-row"><span>Manter a tela ligada</span><input id="set-keep-awake" type="checkbox" /></label>
+      <p id="keep-awake-note" class="sheet-note" hidden></p>
+      <button id="btn-fullscreen" class="set-btn">Tela cheia</button>
+    </section>
+
+    <section class="set-group" aria-labelledby="set-ajuda">
+      <h3 id="set-ajuda">Travar o aparelho no Fala Sim</h3>
+      <p class="sheet-note">Assim a pessoa não sai do app sem querer.</p>
+      <details>
+        <summary>Android: Fixar app</summary>
+        <ol>
+          <li>Nas Configurações, busque por <b>Fixar app</b> (ou "Fixação de tela") e ative.</li>
+          <li>Abra o Fala Sim e depois a tela de apps recentes.</li>
+          <li>Toque no ícone do Fala Sim, no topo do card, e em <b>Fixar</b>.</li>
+          <li>Para soltar: segure Voltar e Visão geral ao mesmo tempo (ou deslize para cima e segure).</li>
+        </ol>
+      </details>
+      <details>
+        <summary>iPhone e iPad: Acesso Guiado</summary>
+        <ol>
+          <li>Em <b>Ajustes → Acessibilidade → Acesso Guiado</b>, ative e defina um código.</li>
+          <li>Abra o Fala Sim e clique três vezes no botão lateral (ou no botão de Início).</li>
+          <li>Toque em <b>Iniciar</b>.</li>
+          <li>Para sair: clique três vezes de novo e digite o código.</li>
+        </ol>
+      </details>
+    </section>
+  </dialog>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

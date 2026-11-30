@@ -19,11 +19,11 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         orientation: 'any',
-        theme_color: '#2563eb',
-        background_color: '#f1f5f9',
+        theme_color: '#24324A',
+        background_color: '#EEF1F4',
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         runtimeCaching: [
           {
             // Pictogramas ARASAAC: cache-first para funcionar offline depois do primeiro uso

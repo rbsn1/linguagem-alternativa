@@ -13,6 +13,7 @@ export function cellToToken(cell: Cell): Token {
     label: cell.label,
     pic: cell.pic,
     emoji: cell.emoji,
+    pos: cell.pos,
   };
 }
 

@@ -1,21 +1,28 @@
 /**
  * app.ts — Lógica principal da interface do Fala Sim
  *
- * - Navegação por pranchas (pilha com histórico)
- * - Barra de frase (tokens clicáveis, remoção individual)
- * - Fala da célula ao tocar, fala da frase completa no botão
- * - Pictogramas ARASAAC com fallback de emoji (cache offline via service worker)
- * - Persistência da frase em localStorage (sobrevive a recarregamentos)
+ * - Faixa núcleo fixa (CORE) em todas as pranchas
+ * - Navegação por pranchas (pilha; Voltar e Início na barra de baixo)
+ * - Barra de frase (tokens clicáveis, apagar última palavra, limpar, falar)
+ * - Cores por classe gramatical via atributo data-pos (CSS)
+ * - Busca com caminho guiado: destaca, prancha a prancha, onde tocar
+ * - Ajustes (voz, colunas, pele/cabelo dos pictogramas, proteção, tela)
+ * - Persistência da frase e dos ajustes em localStorage
  */
-import { BOARDS } from './boards';
+import { BOARDS, CORE } from './boards';
 import * as Speech from './speech';
 import { addToken, parseStoredSentence, removeToken, sentenceText } from './sentence';
+import { parseSettings, pictogramUrl, type Settings } from './settings';
+import type { SearchResult } from './search';
 import type { Cell, Token } from './types';
+import { createScreenControls } from './ui/screen';
+import { setupSearchPanel } from './ui/search-panel';
+import { setupSettingsPanel } from './ui/settings-panel';
 
-export const ARASAAC_URL = (id: number): string =>
-  `https://api.arasaac.org/api/pictograms/${id}?plural=false&color=true&resolution=500`;
-
-const LS_KEY = 'fala-sim:sentence';
+const LS_SENTENCE = 'fala-sim:sentence';
+const LS_SETTINGS = 'fala-sim:settings';
+/** Tempo segurando o botão Ajustes quando eles estão protegidos. */
+const LOCK_HOLD_MS = 2000;
 
 function $<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -23,46 +30,77 @@ function $<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
+function readStorage(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function writeStorage(key: string, value: string): void {
+  try { localStorage.setItem(key, value); } catch { /* armazenamento cheio ou bloqueado */ }
+}
+
 export function startApp(): void {
   // ── Estado ──
   let currentBoardId = 'root';
   const navStack: string[] = []; // pilha de IDs de pranchas visitadas
-  let sentence: Token[] = [];
+  let sentence: Token[] = parseStoredSentence(readStorage(LS_SENTENCE));
+  let settings: Settings = parseSettings(readStorage(LS_SETTINGS));
+  /** Caminho guiado ativo (vindo da busca). */
+  let guide: SearchResult | null = null;
 
   // ── Elementos ──
   const boardArea = $('board-area');
+  const coreStrip = $('core-strip');
   const sentenceEl = $('sentence-display');
-  const breadcrumb = $('breadcrumb');
+  const boardTitle = $('board-title');
+  const guideBanner = $('guide-banner');
+  const guideText = $('guide-text');
   const btnBack = $<HTMLButtonElement>('btn-back');
+  const btnHome = $<HTMLButtonElement>('btn-home');
+  const btnSearch = $<HTMLButtonElement>('btn-search');
+  const btnSettings = $<HTMLButtonElement>('btn-settings');
+  const btnBackspace = $<HTMLButtonElement>('btn-backspace');
   const btnClear = $<HTMLButtonElement>('btn-clear');
   const btnSpeak = $<HTMLButtonElement>('btn-speak');
+  const btnGuideCancel = $<HTMLButtonElement>('btn-guide-cancel');
+
+  const picUrl = (id: number): string => pictogramUrl(id, settings);
 
   // ── Toast ──
   let toastEl: HTMLDivElement | undefined;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
-  function toast(msg: string): void {
+  function toast(msg: string, ms = 2500): void {
     if (!toastEl) {
       toastEl = document.createElement('div');
       toastEl.id = 'toast';
+      toastEl.setAttribute('role', 'status');
       document.body.appendChild(toastEl);
     }
     const el = toastEl;
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
   }
 
-  // ── Persistência da frase ──
+  // ── Voz ──
+  function speechFailed(error: string): void {
+    const hint = error === 'not-allowed'
+      ? 'o navegador bloqueou a voz'
+      : error === 'synthesis-unavailable' || error === 'language-unavailable' || error === 'voice-unavailable'
+        ? 'falta instalar uma voz em português no aparelho'
+        : 'a voz falhou';
+    toast(`Sem voz: ${hint} (${error}). ${Speech.diagnostics()}`, 8000);
+  }
+
+  function say(text: string, onend?: () => void): void {
+    Speech.speak(text, { rate: settings.rate, pitch: settings.pitch, onend, onerror: speechFailed });
+  }
+
+  // ── Frase ──
   function saveSentence(): void {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(sentence)); } catch { /* ignora */ }
-  }
-  function loadSentence(): void {
-    try { sentence = parseStoredSentence(localStorage.getItem(LS_KEY)); } catch { sentence = []; }
+    writeStorage(LS_SENTENCE, JSON.stringify(sentence));
   }
 
-  // ── Renderização da barra de frase ──
-  function renderSentence(): void {
+  function renderSentence(justAdded = false): void {
     sentenceEl.replaceChildren();
     if (sentence.length === 0) {
       const hint = document.createElement('span');
@@ -74,10 +112,12 @@ export function startApp(): void {
     sentence.forEach((tok, i) => {
       const el = document.createElement('div');
       el.className = 'sentence-token';
+      if (tok.pos) el.dataset.pos = tok.pos;
+      if (justAdded && i === sentence.length - 1) el.classList.add('is-new');
       el.title = 'Remover ' + tok.label;
       if (tok.pic) {
         const img = document.createElement('img');
-        img.src = ARASAAC_URL(tok.pic);
+        img.src = picUrl(tok.pic);
         img.alt = '';
         img.loading = 'lazy';
         img.onerror = () => img.remove();
@@ -86,7 +126,6 @@ export function startApp(): void {
       const lbl = document.createElement('span');
       lbl.textContent = tok.label;
       el.appendChild(lbl);
-      // toque remove o token
       el.addEventListener('click', () => {
         sentence = removeToken(sentence, i);
         saveSentence();
@@ -98,15 +137,63 @@ export function startApp(): void {
     sentenceEl.scrollLeft = sentenceEl.scrollWidth;
   }
 
-  function addToSentence(cell: Cell): void {
+  function onWordTap(cell: Cell, boardId: string | null): void {
     sentence = addToken(sentence, cell);
     saveSentence();
-    renderSentence();
+    renderSentence(true);
     // padrão "fala ao tocar", comum em CAA
-    Speech.speak(cell.text || cell.label);
+    if (settings.speakOnTap) say(cell.text || cell.label);
+
+    if (guide && guide.cell.id === cell.id && guide.boardId === boardId) {
+      guide = null;
+      applyGuide();
+    }
   }
 
-  // ── Renderização da prancha ──
+  // ── Células (usado pela prancha e pela faixa núcleo) ──
+  function makeCell(cell: Cell, domId: string, onTap: () => void): HTMLButtonElement {
+    const card = document.createElement('button');
+    card.className = 'card' + (cell.board ? ' category' : '');
+    if (cell.pos) card.dataset.pos = cell.pos;
+    card.setAttribute('aria-label', cell.board ? `${cell.label} (abre prancha)` : cell.label);
+    card.id = domId;
+
+    if (cell.pic) {
+      const img = document.createElement('img');
+      img.src = picUrl(cell.pic);
+      img.alt = '';
+      img.loading = 'lazy';
+      img.onerror = () => {
+        // fallback: mostra emoji se houver, senão um ícone genérico
+        const fb = document.createElement('div');
+        fb.className = 'card-emoji';
+        fb.textContent = cell.emoji || '🖼️';
+        img.replaceWith(fb);
+      };
+      card.appendChild(img);
+    } else if (cell.emoji) {
+      const em = document.createElement('div');
+      em.className = 'card-emoji';
+      em.textContent = cell.emoji;
+      card.appendChild(em);
+    }
+
+    const label = document.createElement('div');
+    label.className = 'card-label';
+    label.textContent = cell.label;
+    card.appendChild(label);
+
+    card.addEventListener('click', onTap);
+    return card;
+  }
+
+  function renderCore(): void {
+    coreStrip.replaceChildren(
+      ...CORE.map(cell => makeCell(cell, 'core-' + cell.id, () => onWordTap(cell, null))),
+    );
+  }
+
+  // ── Prancha ──
   function renderBoard(boardId: string): void {
     const board = BOARDS[boardId];
     if (!board) { toast('Prancha não encontrada: ' + boardId); return; }
@@ -114,93 +201,143 @@ export function startApp(): void {
 
     const grid = document.createElement('div');
     grid.className = 'board-grid';
-
-    board.cells.forEach(cell => {
-      const card = document.createElement('button');
-      card.className = 'card' + (cell.board ? ' category' : '');
-      card.setAttribute('aria-label', cell.label);
-      card.id = 'cell-' + cell.id;
-
-      if (cell.pic) {
-        const img = document.createElement('img');
-        img.src = ARASAAC_URL(cell.pic);
-        img.alt = cell.label;
-        img.loading = 'lazy';
-        img.onerror = () => {
-          // fallback: mostra emoji se houver, senão um ícone genérico
-          const fb = document.createElement('div');
-          fb.className = 'card-emoji';
-          fb.textContent = cell.emoji || '🖼️';
-          img.replaceWith(fb);
-        };
-        card.appendChild(img);
-      } else if (cell.emoji) {
-        const em = document.createElement('div');
-        em.className = 'card-emoji';
-        em.textContent = cell.emoji;
-        card.appendChild(em);
-      }
-
-      const label = document.createElement('div');
-      label.className = 'card-label';
-      label.textContent = cell.label;
-      card.appendChild(label);
-
-      card.addEventListener('click', () => {
+    for (const cell of board.cells) {
+      grid.appendChild(makeCell(cell, 'cell-' + cell.id, () => {
         if (cell.board) {
           navStack.push(currentBoardId);
           renderBoard(cell.board);
-          renderBreadcrumb();
         } else {
-          addToSentence(cell);
+          onWordTap(cell, boardId);
         }
-      });
-
-      grid.appendChild(card);
-    });
+      }));
+    }
 
     boardArea.replaceChildren(grid);
     boardArea.scrollTop = 0;
-    updateBackButton();
+    renderNav();
+    applyGuide();
   }
 
-  // ── Breadcrumb ──
-  function renderBreadcrumb(): void {
-    breadcrumb.replaceChildren();
-    const parts = [...navStack, currentBoardId].map(id => ({ id, title: BOARDS[id]?.title ?? id }));
-    parts.forEach((p, i) => {
-      const isLast = i === parts.length - 1;
-      const span = document.createElement('span');
-      span.className = isLast ? 'crumb-current' : 'crumb';
-      span.textContent = p.title;
-      if (!isLast) {
-        span.addEventListener('click', () => {
-          // volta direto para aquele nível
-          navStack.length = i;
-          renderBoard(p.id);
-          renderBreadcrumb();
-        });
-      }
-      breadcrumb.appendChild(span);
-      if (!isLast) {
-        const sep = document.createElement('span');
-        sep.className = 'crumb-sep';
-        sep.textContent = ' › ';
-        breadcrumb.appendChild(sep);
-      }
-    });
-  }
-
-  // ── Botão voltar ──
-  function updateBackButton(): void {
-    btnBack.style.visibility = navStack.length > 0 ? 'visible' : 'hidden';
+  // ── Navegação ──
+  // Os botões ficam sempre no mesmo lugar; na prancha inicial ficam desativados.
+  function renderNav(): void {
+    boardTitle.textContent = BOARDS[currentBoardId]?.title ?? currentBoardId;
+    const atRoot = navStack.length === 0;
+    btnBack.disabled = atRoot;
+    btnHome.disabled = atRoot;
   }
 
   btnBack.addEventListener('click', () => {
     const prev = navStack.pop();
-    if (prev === undefined) return;
-    renderBoard(prev);
-    renderBreadcrumb();
+    if (prev !== undefined) renderBoard(prev);
+  });
+
+  btnHome.addEventListener('click', () => {
+    if (navStack.length === 0) return;
+    navStack.length = 0;
+    renderBoard('root');
+  });
+
+  // ── Caminho guiado ──
+  // Em vez de pular para a palavra, destaca onde tocar em cada prancha.
+  function applyGuide(): void {
+    document.querySelectorAll('.guide-next').forEach(el => el.classList.remove('guide-next'));
+    if (!guide) { guideBanner.hidden = true; return; }
+
+    let target: HTMLElement | null = null;
+    if (guide.boardId === null) {
+      target = document.getElementById('core-' + guide.cell.id);
+    } else if (currentBoardId === guide.boardId) {
+      target = document.getElementById('cell-' + guide.cell.id);
+    } else {
+      const step = guide.path.find(s => s.boardId === currentBoardId);
+      // fora do caminho: o próximo passo é voltar ao início
+      target = step ? document.getElementById('cell-' + step.cellId) : btnHome;
+    }
+
+    guideBanner.hidden = false;
+    guideText.textContent = `Procurando "${guide.cell.label}": toque no destaque.`;
+    if (target) {
+      target.classList.add('guide-next');
+      target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  btnGuideCancel.addEventListener('click', () => { guide = null; applyGuide(); });
+
+  // ── Busca ──
+  const search = setupSearchPanel({
+    boards: BOARDS,
+    core: CORE,
+    picUrl,
+    onPick(result) {
+      guide = result;
+      // começa do início para a pessoa aprender o caminho inteiro
+      navStack.length = 0;
+      renderBoard('root');
+    },
+  });
+  btnSearch.addEventListener('click', () => search.open());
+
+  // ── Ajustes ──
+  const screen = createScreenControls();
+
+  function applySettings(previous?: Settings): void {
+    const root = document.documentElement;
+    if (settings.cols === 'auto') root.style.removeProperty('--cols');
+    else root.style.setProperty('--cols', String(settings.cols));
+    Speech.setVoice(settings.voiceName);
+
+    if (!previous || previous.keepAwake !== settings.keepAwake) {
+      void screen.setKeepAwake(settings.keepAwake).then(ok => {
+        if (settings.keepAwake && !ok) toast('Não foi possível manter a tela ligada neste navegador.');
+      });
+    }
+    // pele/cabelo mudam a URL das imagens: redesenha
+    if (previous && (previous.skin !== settings.skin || previous.hair !== settings.hair)) {
+      renderCore();
+      renderBoard(currentBoardId);
+      renderSentence();
+    }
+  }
+
+  const settingsPanel = setupSettingsPanel({
+    get: () => settings,
+    update(patch) {
+      const previous = settings;
+      settings = { ...settings, ...patch };
+      writeStorage(LS_SETTINGS, JSON.stringify(settings));
+      applySettings(previous);
+    },
+    screen,
+    testVoice: () => say('Olá! Esta é a voz do Fala Sim.'),
+  });
+
+  // Proteção: com os ajustes protegidos, é preciso segurar o botão por 2 segundos.
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
+  let openedByHold = false;
+  const cancelHold = (): void => {
+    clearTimeout(holdTimer);
+    btnSettings.classList.remove('holding');
+  };
+  btnSettings.addEventListener('pointerdown', () => {
+    if (!settings.lock) return;
+    openedByHold = false;
+    btnSettings.classList.add('holding');
+    holdTimer = setTimeout(() => {
+      cancelHold();
+      openedByHold = true;
+      settingsPanel.open();
+    }, LOCK_HOLD_MS);
+  });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel'] as const) {
+    btnSettings.addEventListener(ev, cancelHold);
+  }
+  btnSettings.addEventListener('contextmenu', e => e.preventDefault());
+  btnSettings.addEventListener('click', () => {
+    if (!settings.lock) { settingsPanel.open(); return; }
+    if (!openedByHold) toast('Ajustes protegidos: segure o botão por 2 segundos.');
+    openedByHold = false;
   });
 
   // ── Falar frase ──
@@ -208,9 +345,15 @@ export function startApp(): void {
     const fullText = sentenceText(sentence);
     if (!fullText) { toast('Monte uma frase primeiro'); return; }
     btnSpeak.classList.add('speaking');
-    Speech.speak(fullText, {
-      onend: () => btnSpeak.classList.remove('speaking'),
-    });
+    say(fullText, () => btnSpeak.classList.remove('speaking'));
+  });
+
+  // ── Apagar última palavra ──
+  btnBackspace.addEventListener('click', () => {
+    if (sentence.length === 0) return;
+    sentence = removeToken(sentence, sentence.length - 1);
+    saveSentence();
+    renderSentence();
   });
 
   // ── Limpar ──
@@ -228,8 +371,8 @@ export function startApp(): void {
   }
 
   // ── Init ──
-  loadSentence();
+  applySettings();
+  renderCore();
   renderSentence();
   renderBoard('root');
-  renderBreadcrumb();
 }
